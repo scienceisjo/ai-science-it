@@ -43,7 +43,7 @@ window.MarineGraph = (() => {
    <ol class="marine-read"><li><b>세는 대상:</b> ‘과’는 여러 속을 묶는 분류 단계로, 종보다 큰 묶음입니다. 동물 한 마리씩 센 개체 수가 아닙니다.</li><li><b>가로축:</b> 왼쪽은 과거, 오른쪽은 현재입니다.</li><li><b>세로축:</b> 세 색을 합한 <strong>맨 위 경계선</strong>의 높이를 읽습니다.</li><li><b>색:</b> 서로 다른 생물군을 구분합니다.</li></ol>
    <section class="marine-worked"><h3>함께 읽은 예: 페름기 말</h3><p>분홍 표시를 따라가면 전체 과의 수가 <b>약 400~500과에서 약 200과로</b> 낮아집니다. 눈금으로 읽은 대략적인 값입니다. 이후의 긴 구간에서는 다시 늘어납니다.</p><p>이것은 ‘기록에 나타난 해양 생물의 다양성이 줄었다’고 해석할 단서입니다.</p></section>
    <p class="marine-boundary"><b>아직 모르는 것:</b> 이 그래프에는 원인 자료가 없습니다. 화산이나 충돌 때문인지, 전 세계 생물 중 몇 %가 사라졌는지까지 확정할 수 없습니다. 다시 증가한 것이 사라진 생물의 부활을 뜻하지도 않습니다.</p>
-   <details class="marine-glossary"><summary>다른 사건은 어디일까?</summary><p>오르도비스기 말 · 데본기 말 · 페름기 말 · 트라이아스기 말 · 백악기 말. 이번에는 교사와 읽은 페름기 말 한 사례로 결론을 써도 됩니다.</p></details>${glossary()}
+   <details class="marine-glossary"><summary>다섯 번의 대멸종이 일어난 때</summary><p>오르도비스기 말, 데본기 말, 페름기 말, 트라이아스기 말, 백악기 말입니다. 이번에는 선생님과 함께 읽은 페름기 말 한 사례로 결론을 써도 됩니다.</p></details>${glossary()}
    <p><a href="teacher.html?lesson=1&concept=family" target="_blank" rel="noopener">그림과 단계별 개념 설명 다시 보기</a></p></div>`;
  }
  return { svg, figure, glossary, student, periods };

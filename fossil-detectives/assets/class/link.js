@@ -165,7 +165,7 @@ window.FossilLink = (() => {
         const slides = (CHAPTERS[l] && CHAPTERS[l].intro) || [];
         const s = slides[Math.min(page, slides.length - 1)];
         return { head: l + '차시 사건 이야기 · ' + (Math.min(page, slides.length - 1) + 1) + '/' + slides.length,
-          body: s ? '<h2 id="class-live-title">' + esc(s[0]) + '</h2><p class="class-lead" style="font-size:19px;line-height:1.75">' + esc(s[1]) + '</p>' : '<h2 id="class-live-title">이야기 장면을 찾지 못했어요.</h2>' };
+          body: s ? '<h2 id="class-live-title">' + esc(s[0]) + '</h2><p class="class-lead" style="font-size:19px;line-height:1.75;white-space:pre-line">' + esc(s[1]) + '</p>' : '<h2 id="class-live-title">이야기 장면을 찾지 못했어요.</h2>' };
       }
       return {
         head: l + '차시 선생님 슬라이드 · ' + (page + 1) + '쪽',
