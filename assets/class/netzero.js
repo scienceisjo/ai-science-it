@@ -179,7 +179,7 @@
       { id: 'evidenceReal', label: '실제 수치 근거', get: r => r.evidenceReal, title: '담은 근거 가운데 실제 자료' },
       { id: 'inserted', label: '근거 가져오기', get: r => r.inserted, title: '담은 수치를 답 칸에 가져온 횟수' },
       { id: 'help', label: '학습하기·도움', get: r => (r.textbookOpen || 0) + (r.help || 0), title: '학습하기를 연 횟수 + 도움말을 연 횟수' },
-      { id: 'ai', label: 'AI 코치 질문', get: r => r.ai, title: 'AI 코치에게 물은 횟수(서버에 AI 가 연결된 경우만)' }
+      { id: 'ai', label: 'AI 대화', get: r => r.ai, title: '학생이 「AI 대화」에서 답을 받은 횟수(선생님이 AI 대화를 연 수업만)' }
     ],
     slideURL: (lesson, page) => 'teacher.html?lesson=' + lesson + '&s=1&k=last&p=' + (page + 1),
     // 체험 화면(?demo=1)의 가짜 학생 기록

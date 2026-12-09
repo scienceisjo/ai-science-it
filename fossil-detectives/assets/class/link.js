@@ -70,6 +70,13 @@ window.FossilLink = (() => {
       return { lesson: chapter, step: active < 0 ? 3 : active, place: place() };
     },
     flush() { save(); },
+    // AI 대화(2026-12-09): AI 에게 함께 보내는 지금 화면. 탐구 화면이면 그 탐구, 지도면 아직 마치지 않은 첫 탐구의 이름, 할 일, 쓴 기록
+    chatContext() {
+      const p = A.position(), c = CHAPTERS[p.lesson] || {}, s = p.step;
+      const rec = (state.records || {})[key(p.lesson, s)] || {};
+      const draft = Object.entries(rec).filter(([k, v]) => k !== '자료 버전' && typeof v === 'string' && v.trim()).map(([k, v]) => k + ': ' + v).join('\n');
+      return { lesson: p.lesson, step: s, title: '사건 「' + (c.name || '') + '」 ' + ((c.steps || [])[s] || ''), task: (c.todo || [])[s] || c.question || '', draft };
+    },
     // 친구 캐릭터(2026-11-13): 지도에서만 내 좌표를 알리고, 친구는 탐사 대원 캐릭터에 옷 색만 다르게
     coords() {
       if (inquiry() || !mapReady() || typeof world === 'undefined' || !world) return null;

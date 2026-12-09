@@ -49,6 +49,8 @@
           && f.path.every(k => typeof k === 'string' && k.length >= 1 && k.length <= 40) && typeof f.label === 'string' && f.label.trim().length >= 1 && f.label.trim().length <= 40)
           .slice(0, 4).map(f => ({ label: f.label.trim().slice(0, 40), path: f.path.slice() })) };
     }
+    const c = p.chat;                                                  // 학생 AI 대화(12-09): 열림과 한 시간에 보낼 수 있는 횟수(1~60, 없으면 20)
+    if (isObj(c) && typeof c.on === 'boolean') v.chat = { on: c.on, limit: Number.isInteger(c.limit) && c.limit >= 1 && c.limit <= 60 ? c.limit : 20 };
     return v;
   }
   const stripNulls = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null));
@@ -56,8 +58,8 @@
   function createServer(opts) {
     opts = opts || {};
     const clock = opts.now || (() => Date.now());
-    const db = { rooms: [], sessions: [], students: [], records: [], commands: [], scores: [], notes: [], gallery: [] };
-    let seq = { room: 0, student: 0, command: 0, score: 0, note: 0, gallery: 0 };
+    const db = { rooms: [], sessions: [], students: [], records: [], commands: [], scores: [], notes: [], gallery: [], chat: [] };
+    let seq = { room: 0, student: 0, command: 0, score: 0, note: 0, gallery: 0, chat: 0 };
     const calls = [];
     const iso = () => new Date(clock()).toISOString();
 
@@ -76,6 +78,35 @@
     }
     const recordOf = st => db.records.find(r => r.student_id === st.id);
     const maxCmd = rid => db.commands.filter(c => c.room_id === rid).reduce((m, c) => Math.max(m, c.id), 0);
+
+    // 학생 AI 대화(2026-12-09, chat-20261209.sql 의 asi_chat_begin·finish 와 Edge Function asi-ai 의 chat 을 한데 흉내 낸다)
+    const CHAT_MODEL = '가짜 AI(체험·시험용)';
+    const chatLimit = r => (r.live.chat && r.live.chat.limit) || 20;
+    const chatUsed = st => db.chat.filter(t => t.student_id === st.id && Date.parse(t.created_at) > clock() - 3600e3).length;
+    // 진짜 AI 대신 정해 둔 되묻기 한 줄. 시험에서는 opts.chatReply(질문, 맥락) 으로 바꾼다({refuse:true} 면 거절)
+    const chatFake = text => /\d/.test(text) ? '그 수치는 어느 자료의 어느 해 값인가요? 단위와 함께 다시 확인해 볼까요?' : '어떤 자료의 어느 값을 보고 그렇게 생각했나요? 연도와 단위를 함께 적어 볼까요?';
+    function chatTurn(body) {
+      const st = student(body.token), r = db.rooms.find(x => x.id === st.room_id);
+      if (!(r.live.chat && r.live.chat.on)) fail('chat_closed');
+      const text = typeof body.text === 'string' ? body.text.trim() : '';
+      if (!text || text.length > 600) fail('bad_body');
+      db.chat = db.chat.filter(t => !(t.student_id === st.id && t.state === 'pending' && Date.parse(t.created_at) < clock() - 180e3));
+      if (db.chat.some(t => t.student_id === st.id && t.state === 'pending')) fail('chat_busy');
+      const limit = chatLimit(r), used = chatUsed(st);
+      if (used >= limit) fail('too_many');
+      const ctx = isObj(body.context) ? body.context : {}, int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi ? x : null;
+      const turn = { id: ++seq.chat, room_id: r.id, student_id: st.id, lesson: int(ctx.lesson, 1, 4), step: int(ctx.step, 0, 9), question: text,
+        answer: null, state: 'pending', model: null, tokens_in: 0, tokens_out: 0, created_at: iso(), answered_at: null };
+      db.chat.push(turn);
+      let out;
+      try { out = opts.chatReply ? opts.chatReply(text, clone(ctx)) : chatFake(text); }
+      catch (e) { db.chat = db.chat.filter(t => t !== turn); throw e; }   // AI 호출이 실패하면 질문을 지워 횟수에 세지 않는다
+      const refused = isObj(out) && out.refuse;
+      Object.assign(turn, { answer: refused ? null : String(out).slice(0, 4000), state: refused ? 'refused' : 'done', model: CHAT_MODEL,
+        tokens_in: 400 + text.length, tokens_out: refused ? 0 : 60, answered_at: iso() });
+      if (refused) fail('refusal');
+      return { ok: true, id: turn.id, reply: turn.answer, left: limit - used - 1, limit };
+    }
 
     const F = {
       asi_room_public({ p_code }) { const r = roomByCode(p_code); return r ? roomJson(r) : null; },
@@ -347,8 +378,33 @@
         return Object.values(latest).sort((a, b) => a.scope < b.scope ? -1 : 1).map(n => ({ scope: n.scope, result: clone(n.result), n_answers: n.n_answers, model: n.model, created_at: n.created_at }));
       },
 
+      // 학생 AI 대화(2026-12-09): 학생은 자기 대화만, 선생님은 방 전체를 이름과 함께 본다
+      asi_chat({ p_token }) {
+        const st = student(p_token), r = db.rooms.find(x => x.id === st.room_id);
+        if (!(r.live.chat && r.live.chat.on)) return { on: false };
+        const limit = chatLimit(r);
+        return { on: true, limit, left: Math.max(limit - chatUsed(st), 0),
+          turns: db.chat.filter(t => t.student_id === st.id).slice(-30).map(t => ({ id: t.id, lesson: t.lesson, step: t.step, q: t.question, a: t.answer, state: t.state, at: t.created_at })) };
+      },
+      asi_teacher_chat({ p_tok, p_student_id }) {
+        const r = teacherRoom(p_tok), all = db.chat.filter(t => t.room_id === r.id);
+        return {
+          turns: all.filter(t => p_student_id == null || t.student_id === p_student_id).slice().reverse().slice(0, 300).map(t => {
+            const s = db.students.find(x => x.id === t.student_id) || {};
+            return { id: t.id, student_id: t.student_id, student_no: s.student_no, name: s.name, lesson: t.lesson, step: t.step, q: t.question, a: t.answer, state: t.state, model: t.model, at: t.created_at };
+          }),
+          total: { count: all.length, students: new Set(all.map(t => t.student_id)).size, tokens_in: all.reduce((a, t) => a + (t.tokens_in || 0), 0), tokens_out: all.reduce((a, t) => a + (t.tokens_out || 0), 0) }
+        };
+      },
+      asi_teacher_chat_delete({ p_tok, p_id }) {
+        const r = teacherRoom(p_tok), i = db.chat.findIndex(t => t.id === p_id && t.room_id === r.id);
+        if (i >= 0) db.chat.splice(i, 1);
+        return { ok: i >= 0 };
+      },
+
       // Edge Function asi-ai 흉내: 진짜 AI 대신 정해진 규칙으로 묶고 제안한다(체험·시험용)
       'asi-ai'(body) {
+        if (body.action === 'chat') return chatTurn(body);   // 학생 열쇠로 부른다
         const r = teacherRoom(body.token);
         const own = v => typeof v === 'string' ? v.replace(/\[(E\d{3})\][^\n]*\n출처:[^\n]*/g, '').trim() : '';
         const at = (data, k) => { if (!data) return ''; const m = /^(\d-\d)\|(.+)$/.exec(k); return own(m ? ((data.records || {})[m[1]] || {})[m[2]] : (data.answers || {})[k]); };
@@ -407,7 +463,7 @@
       if (!F[fn]) return { status: 404, body: { code: 'PGRST202', message: 'Could not find the function public.' + fn } };
       try { return { status: 200, body: F[fn](args || {}) }; }
       catch (e) {
-        if (fn === 'asi-ai') return { status: e.code === 'no_session' || e.code === 'expired' ? 401 : 400, body: { error: e.code || String(e.message) } };   // Edge Function 은 {error} 로 답함
+        if (fn === 'asi-ai') return { status: ({ no_session: 401, expired: 401, no_student: 401, chat_closed: 403, chat_busy: 409, refusal: 422, too_many: 429 })[e.code] || 400, body: { error: e.code || String(e.message) } };   // Edge Function 은 {error} 로 답함
         return { status: 400, body: { code: 'P0001', message: e.code || String(e.message) } };
       }
     }

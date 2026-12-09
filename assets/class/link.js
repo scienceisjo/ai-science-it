@@ -76,6 +76,25 @@ window.ClassLink = (() => {
       };
     },
     position: () => ({ lesson: lessonNo() + 1, step: (S.steps && Number.isInteger(S.steps[lessonNo()])) ? S.steps[lessonNo()] : 0, place: place() }),
+    // AI 대화(2026-12-09): 비교집단(AI 코치 없이 하는 집단)에게는 대화 단추를 보이지 않는다
+    chatAllowed: () => S.mode !== 'comparison',
+    // AI 에게 함께 보내는 지금 화면: 차시와 단계 이름, 이 단계에서 할 일, 이 단계 칸에 쓴 답, 이 차시까지 저장한 근거
+    chatContext() {
+      const l = lessonNo(), s = (S.steps && Number.isInteger(S.steps[l])) ? S.steps[l] : 0;
+      const NZ = window.NZSimple, st = NZ && NZ.steps[l] && NZ.steps[l][s];
+      const flat = NZ ? NZ.flatten(S.simple || {}) : {};
+      const draft = st ? st.keys.filter(k => String(flat[k] || '').trim()).map(k => (NZ.labels[k] || k) + ': ' + flat[k]).join('\n') : '';
+      const evidence = simpleEv().filter(e => e && Number(e.l) <= l + 1 && e.text).map(e => String(e.text)).join('\n');
+      return { lesson: l + 1, step: s, title: st ? st.name : ((LESSONS[l] && LESSONS[l].steps[s]) || ''), task: st ? st.action : '', draft, evidence };
+    },
+    // 답을 받으면 앱 기록(S.chat)에도 적는다 → 내 탐구 보고서의 AI 대화 횟수, 선생님 화면 기록 표의 「AI 대화」 수가 여기서 나온다
+    onChat(t) {
+      const l = lessonNo();
+      if (!Array.isArray(S.chat)) S.chat = [];
+      S.chat.push({ time: t.at, lesson: l, question: t.question, text: t.reply, provider: 'Claude' });
+      try { log('ai_feedback', { role: LESSONS[l].role }); } catch (e) {}
+      save();
+    },
     // 친구 캐릭터(2026-11-13): 지도 화면에서만 내 좌표를 알리고, 친구는 내 캐릭터와 같은 모양에 몸 색만 다르게
     coords() {
       if (INQUIRY_PAGE || typeof player === 'undefined' || !player || !scene) return null;

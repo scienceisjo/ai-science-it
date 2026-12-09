@@ -45,6 +45,10 @@
     rate_limited: 'AI 요청이 몰렸어요. 1분쯤 뒤에 다시 해 주세요.',
     ai_error: 'AI 서버에서 문제가 생겼어요. 잠시 뒤 다시 해 주세요.',
     bad_action: '보낼 수 없는 AI 요청이에요.',
+    bad_body: '보낼 내용을 다시 확인해 주세요.',
+    chat_closed: '선생님이 AI 대화를 닫아 두었어요.',
+    chat_busy: '앞에 보낸 질문의 답을 기다리고 있어요. 답이 온 뒤에 다시 보내 주세요.',
+    too_many: '한 시간에 보낼 수 있는 횟수를 다 썼어요. 조금 뒤에 다시 보내 주세요.',
     no_records: '채점할 학생 기록이 아직 없어요.',
     network: '인터넷 연결을 확인해 주세요.',
     timeout: '서버 응답이 늦어요. 잠시 뒤 다시 해 주세요.',
@@ -52,7 +56,8 @@
   };
 
   class ASIError extends Error {
-    constructor(code, detail) { super(MSG[code] || MSG.server); this.code = MSG[code] ? code : 'server'; this.detail = detail; }
+    // code 는 문구가 있는 이름만(없으면 'server'), raw 는 서버가 보낸 이름 그대로(화면마다 문구를 따로 둘 때 씀)
+    constructor(code, detail) { super(MSG[code] || MSG.server); this.code = MSG[code] ? code : 'server'; this.raw = String(code == null ? '' : code); this.detail = detail; }
   }
 
   // 체험(demo) 화면은 가짜 서버를 끼운다: transport(fn, args) → Promise<응답 본문>
@@ -91,7 +96,7 @@
     return body;
   }
 
-  // AI 답 묶기·채점 제안(Edge Function asi-ai). 체험 화면은 가짜 서버가 대신 답한다
+  // AI 답 묶기·채점 제안·학생 AI 대화(Edge Function asi-ai). 체험 화면은 가짜 서버가 대신 답한다
   async function ai(body) {
     if (transport) {
       try { return await transport('asi-ai', body || {}); }

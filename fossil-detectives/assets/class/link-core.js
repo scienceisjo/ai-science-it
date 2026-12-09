@@ -2,7 +2,9 @@
    NET ZERO ECO-CITY(assets/class/link.js)와 화석 수사대(fossil-detectives/assets/class/link.js)가 함께 쓴다.
    앱마다 다른 것(기록 변수, 저장 키, 장소, 설명 화면, 순간이동)은 연결부(adapter)가 맡고, 여기는
    ① 입장(코드+학번+이름) ② 기기에 먼저 저장 → asi_save(판 번호 충돌 처리) ③ 2초 asi_tick(위치·상태·명령)
-   ④ 멈춤·설명 화면·이동 잠금·타이머·공지·카드 ⑤ 손들기·내 정보·나가기 를 맡는다.
+   ④ 멈춤·설명 화면·이동 잠금·타이머·공지·카드 ⑤ 손들기·내 정보·나가기 ⑥ 갤러리 ⑦ AI 대화 를 맡는다.
+   AI 대화에서 연결부가 줄 수 있는 것(없어도 됨): chatContext() → {lesson, step, title, task, draft, evidence},
+   chatAllowed() → 이 학생에게 대화 단추를 보일지, onChat({question, reply, at}) → 답을 받은 뒤 앱 기록에 적기.
    화석 폴더에는 이 파일의 사본이 있다. 고치면 scripts/class-sync.cjs 로 맞출 것. */
 window.ASILink = (() => {
   'use strict';
@@ -259,7 +261,7 @@ window.ASILink = (() => {
         if (!r) r = await ASI.rpc('asi_tick', base, { timeout: 8000 });
         if (offline) { offline = false; queueSend(0); }
         if (r.now) skew = Date.parse(r.now) - Date.now();
-        if (r.live && typeof r.live === 'object') { live = r.live; liveRev = r.live_rev; renderLive(); galleryState(); }
+        if (r.live && typeof r.live === 'object') { live = r.live; liveRev = r.live_rev; renderLive(); galleryState(); chatState(); }
         else if (liveShown() && Array.from(document.querySelectorAll('dialog[open]')).some(x => x.id !== 'class-live')) renderLive();
         if (!!r.records_locked !== locked) { locked = !!r.records_locked; if (!locked) queueSend(0); }
         if (r.group_no !== undefined && ses.group !== r.group_no) { ses.group = r.group_no; store.set(SESSION_KEY, ses); }
@@ -677,14 +679,136 @@ window.ASILink = (() => {
         const t = d.querySelector('#class-gask'), v = t.value.trim(); if (!v) { t.focus(); return; }
         go.disabled = true;
         try { await ASI.rpc('asi_gallery_ask', { p_token: ses.token, p_to: cur.id, p_body: v }); t.value = ''; A.toast('질문을 남겼어요.'); await loadGallery(); drawGallery(); }
-        catch (e) { A.toast(GAL_ERR[e.code] || e.message); go.disabled = false; }
+        catch (e) { A.toast(errText(GAL_ERR, e)); go.disabled = false; }
       };
       d.querySelectorAll('[data-reply-go]').forEach(b => b.onclick = async () => {
         const t = d.querySelector('[data-reply="' + b.dataset.replyGo + '"]'), v = t.value.trim(); if (!v) { t.focus(); return; }
         b.disabled = true;
         try { await ASI.rpc('asi_gallery_reply', { p_token: ses.token, p_id: +b.dataset.replyGo, p_body: v }); t.value = ''; A.toast('답을 남겼어요.'); await loadGallery(); drawGallery(); }
-        catch (e) { A.toast(GAL_ERR[e.code] || e.message); b.disabled = false; }
+        catch (e) { A.toast(errText(GAL_ERR, e)); b.disabled = false; }
       });
+    }
+
+    // ---------- AI 대화(2026-12-09) ----------
+    // 선생님이 AI 대화를 열면 위쪽에 「AI 대화」 단추가 생긴다. 학생이 쓴 말과 지금 화면(차시, 단계, 쓴 답, 담은 근거)만 서버 함수 asi-ai 로 가고,
+    // 지침과 지난 대화는 서버가 붙인다. 나눈 대화는 서버에 저장되어 선생님 화면에 모두 보인다.
+    let chat = null, chatSupport = true, chatWas = false, chatSending = '', chatPoll = 0;
+    const chatOn = () => { try { return on && chatSupport && !!(live.chat && live.chat.on) && (!A.chatAllowed || !!A.chatAllowed()); } catch (e) { return false; } };
+    const CHAT_ERR = {
+      chat_closed: '선생님이 AI 대화를 닫았어요.',
+      chat_busy: '앞에 보낸 질문의 답을 기다리고 있어요. 답이 온 뒤에 다시 보내 주세요.',
+      too_many: '한 시간에 보낼 수 있는 질문을 모두 보냈어요. 조금 뒤에 다시 보내 주세요.',
+      bad_body: '질문을 600자 안으로 써 주세요.',
+      refusal: 'AI가 이 질문에는 답하지 않았어요. 탐구와 관련된 질문으로 바꿔서 다시 보내 주세요.',
+      rate_limited: 'AI에게 질문이 몰렸어요. 1분쯤 뒤에 다시 보내 주세요.',
+      ai_no_key: 'AI 대화가 아직 준비되지 않았어요. 선생님께 말씀해 주세요.',
+      ai_missing: 'AI 대화가 아직 준비되지 않았어요. 선생님께 말씀해 주세요.',
+      not_installed: 'AI 대화가 아직 준비되지 않았어요. 선생님께 말씀해 주세요.'
+    };
+    const errText = (table, e) => (e && (table[e.raw] || table[e.code] || e.message)) || '';
+    // 지금 화면: 연결부가 chatContext() 를 주면 그대로, 없으면 차시와 단계만
+    function chatContext() {
+      let c = null;
+      try { c = A.chatContext ? A.chatContext() : null; } catch (e) {}
+      if (c && typeof c === 'object') return c;
+      try { const p = position() || {}; return { lesson: p.lesson, step: p.step }; } catch (e) { return {}; }
+    }
+    async function loadChat() {
+      clearTimeout(chatPoll);
+      if (!chatOn()) return;
+      try {
+        const c = await ASI.rpc('asi_chat', { p_token: ses.token }, { timeout: 8000 });
+        if (c && c.on && !chatSending) { chat = c; drawChat(); }
+      } catch (e) { if (e.code === 'not_installed') { chatSupport = false; chatState(); return; } }
+      // 다른 기기나 새로 고치기 전에 보낸 질문이 답을 기다리는 중이면 창이 열려 있는 동안 다시 본다
+      const d = q('#class-chat-dlg');
+      if (chatOn() && d && d.open && chat && chat.turns.some(t => t.state === 'pending')) chatPoll = setTimeout(loadChat, 4000);
+    }
+    function chatButton() {
+      let b = q('#class-chat');
+      if (!chatOn()) { if (b) b.remove(); return; }
+      const tools = A.tools();
+      if (b || !tools) return;
+      b = document.createElement('button'); b.id = 'class-chat'; b.type = 'button';
+      b.title = '탐구하다 막히는 점을 AI에게 물어봐요';
+      b.innerHTML = '<i data-lucide="message-circle"></i><span>AI 대화</span>';
+      b.onclick = openChat;
+      const before = q('#class-gallery') || q('#class-hand');
+      if (before && before.parentNode === tools) before.after(b); else tools.prepend(b);
+      try { A.icons(); } catch (e) {}
+    }
+    function chatState() {
+      const now = chatOn();
+      if (now && !chatWas && Date.now() - initAt > 5000) A.toast('선생님이 AI 대화를 열었어요. 위쪽 「AI 대화」를 누르면 탐구하다 막히는 점을 물어볼 수 있어요.');
+      if (!now && chatWas) {
+        A.toast('선생님이 AI 대화를 닫았어요.');
+        const d = q('#class-chat-dlg'); if (d && d.open) d.close();
+        chat = null; clearTimeout(chatPoll);
+      }
+      chatWas = now; chatButton();
+    }
+    function openChat() {
+      if (!chatOn()) return;
+      const d = dialog('class-chat-dlg', 'AI 대화');
+      d.classList.add('class-chat');
+      if (!d.querySelector('#class-chat-in')) {
+        d.innerHTML = '<div class="class-form"><h2>AI 대화</h2>'
+          + '<p class="class-sub">탐구하다 막히는 점을 AI에게 물어볼 수 있어요. AI는 지금 하고 있는 탐구 단계와 내가 쓴 답을 읽고, 다음에 확인할 것을 질문으로 알려 줘요. 여기서 나눈 대화는 선생님도 볼 수 있어요.</p>'
+          + '<div class="class-clog" id="class-chat-log" aria-live="polite"></div>'
+          + '<p class="class-err" id="class-chat-err" role="alert"></p>'
+          + '<div class="class-grow"><textarea id="class-chat-in" maxlength="600" rows="3" aria-label="AI에게 보낼 말" placeholder="지금 하고 있는 탐구에서 궁금한 점이나 막히는 점을 써 주세요. (600자까지)"></textarea><button type="button" class="primary" id="class-chat-go">보내기</button></div>'
+          + '<p class="class-fine" id="class-chat-left"></p>'
+          + '<div class="class-actions"><button type="button" data-cclose>닫기</button></div></div>';
+        d.querySelector('[data-cclose]').onclick = () => d.close();
+        d.querySelector('#class-chat-go').onclick = sendChat;
+        d.querySelector('#class-chat-in').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendChat(); } };
+      }
+      drawChat();
+      if (!d.open) d.showModal();
+      loadChat();
+    }
+    const chatTurnHTML = t => '<div class="class-cturn"><p class="class-cq"><b>나</b> ' + esc(t.q) + '</p>'
+      + (t.state === 'done' ? '<p class="class-ca"><b>AI</b> ' + esc(t.a) + '</p>'
+        : t.state === 'refused' ? '<p class="class-sub">AI가 이 질문에는 답하지 않았어요.</p>'
+        : '<p class="class-sub">AI가 답을 쓰고 있어요.</p>') + '</div>';
+    function drawChat() {
+      const d = q('#class-chat-dlg'), log = d && d.querySelector('#class-chat-log'); if (!log) return;
+      const c = chat || { limit: (live.chat || {}).limit || 20, left: null, turns: [] };
+      const turns = c.turns.concat(chatSending ? [{ q: chatSending, state: 'pending' }] : []);
+      log.innerHTML = turns.length ? turns.map(chatTurnHTML).join('') : '<p class="class-sub">아직 나눈 대화가 없어요.</p>';
+      log.scrollTop = log.scrollHeight;
+      d.querySelector('#class-chat-left').textContent = c.left == null ? ''
+        : c.left > 0 ? '한 시간에 ' + c.limit + '번까지 보낼 수 있어요. 지금 ' + c.left + '번 더 보낼 수 있어요.'
+        : '한 시간에 보낼 수 있는 질문 ' + c.limit + '번을 모두 보냈어요. 조금 뒤에 다시 보낼 수 있어요.';
+      const go = d.querySelector('#class-chat-go'), waiting = !!chatSending || c.turns.some(t => t.state === 'pending');
+      go.disabled = waiting || c.left === 0;
+      go.textContent = waiting ? '답을 기다리는 중' : '보내기';
+    }
+    async function sendChat() {
+      const d = q('#class-chat-dlg'); if (!d || chatSending) return;
+      const t = d.querySelector('#class-chat-in'), err = d.querySelector('#class-chat-err'), v = t.value.trim();
+      if (!v) { t.focus(); return; }
+      const ctx = chatContext();
+      chatSending = v; err.textContent = ''; t.value = ''; drawChat();
+      try {
+        const r = await ASI.ai({ token: ses.token, action: 'chat', text: v, context: ctx });
+        chatSending = '';
+        if (!chatOn()) return;
+        if (!chat) chat = { on: true, limit: r.limit, left: r.left, turns: [] };
+        const at = new Date().toISOString();
+        chat.turns.push({ id: r.id, lesson: ctx.lesson || null, step: Number.isInteger(ctx.step) ? ctx.step : null, q: v, a: r.reply, state: 'done', at });
+        chat.left = r.left; chat.limit = r.limit;
+        drawChat();
+        if (!d.open) A.toast('AI의 답이 왔어요. 위쪽 「AI 대화」를 누르면 볼 수 있어요.');
+        try { if (A.onChat) A.onChat({ question: v, reply: r.reply, at }); } catch (e) {}
+      } catch (e) {
+        chatSending = '';
+        const raw = e && (e.raw || e.code);
+        if (raw === 'no_student') return lost('no_student');
+        err.textContent = errText(CHAT_ERR, e);
+        if (raw !== 'refusal' && !t.value) t.value = v;   // 보내지 못한 글은 칸에 돌려놓는다(거절된 질문은 서버에 적혀 대화 목록에 보인다)
+        drawChat(); loadChat();
+      }
     }
 
     function dialog(id, label) {
@@ -796,11 +920,12 @@ window.ASILink = (() => {
 
     // 시험용으로 안을 들여다보는 창(값은 복사본)
     const peek = () => ({ on, ready, code: ses && ses.code, no: ses && ses.no, sync: Object.assign({}, sync), live: JSON.parse(JSON.stringify(live)), liveRev, lastCmd, locked, offline, conflict, helpAt, place: on ? position().place : null, saveKey: on ? key : null,
-      peerSupport, peerMode, peerSince, peers: Array.from(peers.values()).map(p => ({ id: p.id, text: p.text, inMap: p.inMap, x: round(p.obj.position.x, 2), z: round(p.obj.position.z, 2), to: { x: p.to.x, z: p.to.z } })) });
+      chatOn: chatOn(), chat: chat ? JSON.parse(JSON.stringify(chat)) : null, peerSupport, peerMode, peerSince, peers: Array.from(peers.values()).map(p => ({ id: p.id, text: p.text, inMap: p.inMap, x: round(p.obj.position.x, 2), z: round(p.obj.position.z, 2), to: { x: p.to.x, z: p.to.z } })) });
 
     // 연결부가 쓰는 창구
     const api = {
-      boot, init, schedule, peek, tick, send, keyAtParse, flush, spread, liveShown, status,
+      boot, init, schedule, peek, tick, send, keyAtParse, flush, spread, liveShown, status, openChat,
+      chatOn: () => chatOn(),
       place: () => position().place,
       get active() { return on; },
       get live() { return live; },

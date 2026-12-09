@@ -143,6 +143,8 @@
       + '<label class="switch"><input type="checkbox" id="sw-lock"> 이동 잠금</label>'
       + '<span class="group" id="peer-mode" title="학생 지도에 같은 차시 친구 캐릭터를 보여 줘요. 머리 위 이름표를 이름·학번으로 고르거나 끌 수 있어요."><span class="lbl">친구 캐릭터</span>' + [['name', '이름'], ['no', '학번'], ['off', '끔']].map(([v, t]) => '<button type="button" data-peers="' + v + '" aria-pressed="false">' + t + '</button>').join('') + '</span>'
       + (P.gallery && P.gallery.length ? '<span class="group" id="gallery-ctl" title="열면 학생들이 친구의 카드 한 장을 보고 질문 한 줄을 남길 수 있어요. 오간 질문은 「질문 보기」에 모두 나와요."><span class="lbl">갤러리</span><button type="button" id="gallery-toggle" aria-pressed="false">열기</button><button type="button" id="gallery-notes">질문 보기</button></span>' : '')
+      + '<span class="group" id="chat-ctl" title="열면 학생 화면 위쪽에 「AI 대화」 버튼이 생겨요. AI는 답을 대신 써 주지 않고 질문으로 되물어요. 학생이 나눈 대화는 「대화 보기」에 모두 나와요."><span class="lbl">AI 대화</span><button type="button" id="chat-toggle" aria-pressed="false">열기</button>'
+      + '<label class="chat-limit">한 시간에 <select id="chat-limit">' + [5, 10, 20, 30, 60].map(n => '<option value="' + n + '"' + (n === 20 ? ' selected' : '') + '>' + n + '번</option>').join('') + '</select></label><button type="button" id="chat-view">대화 보기</button></span>'
       + '<span class="group"><span class="lbl">타이머</span><span class="timer-left" id="timer-left"></span>' + [5, 10, 15].map(m => '<button type="button" data-timer="' + m + '">' + m + '분</button>').join('') + '<button type="button" data-timer="0" id="timer-off">끄기</button></span>'
       + '<span class="group"><span class="lbl">공지</span><input type="text" id="notice-in" maxlength="200" placeholder="학생 화면 위쪽에 한 줄"><button type="button" id="notice-send">올리기</button><button type="button" id="notice-clear">내리기</button></span>'
       + '<label class="switch" title="이 화면을 학생들 앞에 비출 때 켭니다. 학번과 이름 대신 「학생 1」처럼 보여요."><input type="checkbox" id="hide-names"> 이름 가리기</label>'
@@ -186,6 +188,8 @@
     $('#sw-lock').onchange = e => setLive({ move_lock: e.target.checked });
     $$('[data-peers]').forEach(b => b.onclick = () => setLive({ peers: b.dataset.peers }));
     if ($('#gallery-toggle')) { $('#gallery-toggle').onclick = toggleGallery; $('#gallery-notes').onclick = openGalleryNotes; }
+    $('#chat-toggle').onclick = toggleChat; $('#chat-view').onclick = openChatLog;
+    $('#chat-limit').onchange = e => { const c = ov && ov.live && ov.live.chat; if (c && c.on) setLive({ chat: { on: true, limit: +e.target.value || 20 } }); };
     $$('[data-open]').forEach(b => b.onclick = () => {
       const n = +b.dataset.open, cur = (ov && Array.isArray(ov.live.open_lessons)) ? ov.live.open_lessons.slice() : [1];
       const next = cur.includes(n) ? cur.filter(x => x !== n) : cur.concat(n).sort();
@@ -265,6 +269,9 @@
     $('#sw-lock').checked = !!live.move_lock;
     $$('[data-peers]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.peers === (live.peers || 'name'))));
     const gt = $('#gallery-toggle'); if (gt) { const gon = !!(live.gallery && live.gallery.on); gt.setAttribute('aria-pressed', String(gon)); gt.textContent = gon ? '닫기' : '열기'; }
+    const ct = $('#chat-toggle'), con = !!(live.chat && live.chat.on), cl = $('#chat-limit');
+    ct.setAttribute('aria-pressed', String(con)); ct.textContent = con ? '닫기' : '열기';
+    if (con && document.activeElement !== cl && live.chat.limit) cl.value = String(live.chat.limit);   // 닫혀 있을 때는 선생님이 고른 횟수를 그대로 둔다
     const open = Array.isArray(live.open_lessons) ? live.open_lessons : [];
     $$('[data-open]').forEach(b => b.setAttribute('aria-pressed', String(open.includes(+b.dataset.open))));
     const ni = $('#notice-in'); if (document.activeElement !== ni && live.notice && !ni.value) ni.value = live.notice;
@@ -283,6 +290,7 @@
     if (live.move_lock) bits.push('이동 잠금');
     if ((live.peers || 'name') === 'off') bits.push('친구 캐릭터 끔');
     if (live.gallery && live.gallery.on) bits.push('갤러리 열림');
+    if (live.chat && live.chat.on) bits.push('AI 대화 열림');
     if (live.notice) bits.push('공지');
     const end = live.timer_end ? Date.parse(live.timer_end) : NaN, left = Math.round((end - nowMs()) / 1000);
     if (!isNaN(end)) bits.push('타이머 ' + (left > 0 ? Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : '끝'));
@@ -477,6 +485,46 @@
         try { await call('asi_teacher_gallery_delete', { p_id: +b.dataset.galDel }); draw(); } catch (e) { toast(e.message); }
       });
     };
+    draw();
+  }
+
+  // ---------- 학생 AI 대화(2026-12-09) ----------
+  // 열면 학생 화면에 「AI 대화」 버튼이 생긴다. 지침과 횟수 제한은 서버(Edge Function asi-ai, chat-20261209.sql)가 맡는다.
+  async function toggleChat() {
+    const live = (ov && ov.live) || {}, on = !(live.chat && live.chat.on), limit = +$('#chat-limit').value || 20;
+    await setLive({ chat: on ? { on: true, limit } : { on: false } });
+    const now = ov && ov.live && ov.live.chat;
+    if (on && !(now && now.on)) toast('AI 대화는 학급 서버에 AI 대화 추가분(SQL)을 실행한 뒤에 쓸 수 있어요.');
+    else toast(on ? 'AI 대화를 열었어요. 학생 화면 위쪽에 「AI 대화」 버튼이 떠요.' : 'AI 대화를 닫았어요.');
+  }
+  function openChatLog() {
+    const d = $('#dlg');
+    d.innerHTML = '<div class="dlg-head"><h2>학생이 AI와 나눈 대화</h2><select id="chat-who" aria-label="학생 고르기"><option value="">모든 학생</option>'
+      + ((ov && ov.students) || []).map(s => '<option value="' + s.id + '">' + esc(label(s)) + '</option>').join('')
+      + '</select><button type="button" id="chat-reload">새로 고침</button><button type="button" data-close>닫기</button></div><div class="dlg-body" id="chat-log"><p class="gal-info">불러오는 중이에요.</p></div>';
+    $('[data-close]', d).onclick = () => d.close();
+    d.showModal();
+    const who = (id, no, name) => { const s = ov && ov.students.find(x => x.id === id); return esc(s ? label(s) : hideNames ? '학생' : no + ' ' + name); };
+    const where = r => r.lesson ? r.lesson + '-' + (Number.isInteger(r.step) ? r.step + 1 : '') + ' 단계' : '';
+    const num = n => Number(n || 0).toLocaleString('ko-KR');
+    const draw = async () => {
+      const box = $('#chat-log'); if (!box) return;
+      const sid = $('#chat-who').value;
+      let res;
+      try { res = await call('asi_teacher_chat', { p_student_id: sid ? +sid : null }); }
+      catch (e) { box.innerHTML = '<p class="gal-info">' + esc(e.code === 'not_installed' ? '학급 서버에 AI 대화 추가분(SQL)을 실행한 뒤에 볼 수 있어요.' : e.message) + '</p>'; return; }
+      const rows = res.turns || [], t = res.total || {};
+      box.innerHTML = '<p class="gal-info">이 수업에서 학생 ' + num(t.students) + '명이 질문 ' + num(t.count) + '개를 보냈어요. AI 사용량은 입력 ' + num(t.tokens_in) + '토큰, 출력 ' + num(t.tokens_out) + '토큰이에요.</p>'
+        + (rows.length ? rows.map(r => '<div class="gal-note"><p class="gal-who"><b>' + who(r.student_id, r.student_no, r.name) + '</b><span>' + esc([where(r), fmtTime(r.at)].filter(Boolean).join(' ')) + '</span><button type="button" data-chat-del="' + r.id + '">지우기</button></p>'
+            + '<p class="chat-q">' + esc(r.q) + '</p>'
+            + (r.state === 'done' ? '<p class="gal-reply chat-a">AI: ' + esc(r.a) + '</p>' : '<p class="gal-info">' + (r.state === 'refused' ? 'AI가 답하지 않은 질문이에요.' : 'AI의 답을 기다리는 중이에요.') + '</p>') + '</div>').join('')
+          : '<p class="gal-info">' + (sid ? '이 학생이 나눈 대화가 아직 없어요.' : '아직 나눈 대화가 없어요.') + '</p>');
+      $$('[data-chat-del]', d).forEach(b => b.onclick = async () => {
+        if (!confirm('이 대화를 지울까요? 질문과 답이 서버의 대화 기록에서 함께 지워져요.')) return;
+        try { await call('asi_teacher_chat_delete', { p_id: +b.dataset.chatDel }); draw(); } catch (e) { toast(e.message); }
+      });
+    };
+    $('#chat-who').onchange = draw; $('#chat-reload').onclick = draw;
     draw();
   }
 
@@ -951,7 +999,7 @@
     const ev = Array.isArray(data.evidence) ? data.evidence : [];
     if (ev.length) extra.push('<section><h3>담은 근거 ' + ev.length + '개</h3><ul class="plain">' + ev.slice(0, 20).map(e => '<li>' + esc((e.id ? e.id + ' ' : '') + (e.label || '') + ': ' + (e.value != null ? e.value : '') + ' ' + (e.unit || '') + (e.year ? ' (' + e.year + ')' : '') + (e.kind ? ' · ' + e.kind : '')) + '</li>').join('') + '</ul></section>');
     const chat = Array.isArray(data.chat) ? data.chat : [];
-    if (chat.length) extra.push('<section><h3>AI 코치에게 물은 것 ' + chat.length + '번</h3><ul class="plain">' + chat.slice(-10).map(c => '<li>' + esc(shortText(c.question || '', 120)) + '</li>').join('') + '</ul></section>');
+    if (chat.length) extra.push('<section><h3>AI 대화에서 물은 것 ' + chat.length + '번</h3><ul class="plain">' + chat.slice(-10).map(c => '<li>' + esc(shortText(c.question || '', 120)) + '</li>').join('') + '</ul></section>');
 
     const keepNote = quiet && $('#dr-note') ? $('#dr-note').value : null;
     box.innerHTML = '<div class="sv">' + head + focus + '<div class="sv-grid">' + progress + scoreList + '</div>' + answers + extra.join('') + '</div>';
@@ -1234,6 +1282,13 @@
       toks.push({ token: j.token, lesson: st.lesson, step: st.step, place: st.place || 'map', home: st.place || 'map', after: j.last_command_id, live: -1, away: !!st.away });
       if (st.help) await rpc('asi_help', { p_token: j.token, p_on: true });
     }
+    // AI 대화 예시 두 줄(체험 화면의 「대화 보기」용)
+    [['근거를 어떻게 써야 할지 모르겠어요.', '지금 보고 있는 자료에서 눈에 띄는 값 두 개를 먼저 골라 볼까요? 가로축과 세로축이 무엇인지도 함께 적어 보세요.'],
+      ['제 답이 맞는지 알려 주세요.', '답에 쓴 값이 어느 자료의 어느 자리에서 나왔는지 먼저 확인해 볼까요? 그 값과 내 설명이 이어지는지 한 문장으로 써 보세요.']].forEach(([q, a], i) => {
+      const st = srv.db.students[i * 3]; if (!st) return;
+      const at = new Date(Date.now() - (9 - i * 4) * 60000).toISOString();
+      srv.db.chat.push({ id: 9000 + i, room_id: st.room_id, student_id: st.id, lesson: 1, step: i, question: q, answer: a, state: 'done', model: '예시', tokens_in: 620, tokens_out: 70, created_at: at, answered_at: at });
+    });
     if (SAMPLE) {
       // 선생님이 확정한 단계와 AI 제안(점수는 선생님 칸만), AI 정리 예시
       for (const s of SAMPLE.scores || []) await rpc('asi_teacher_score', { p_tok: room.token, p_student_id: idOf[s.no], p_element: s.el, p_level: s.level, p_note: s.note || '' });
