@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f5f7">
+<title>포스터 발표 자세히 보기 | AI와 과학을 IT다</title>
+<meta name="description" content="AI융합교육 성과교류회 포스터 발표 자료의 쪽마다 붙은 QR로 여는 설명입니다. 수업 구성, AI 검증 단계, 선생님 화면, 평가, AI 대화를 차례로 설명합니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="포스터 발표 자세히 보기 | AI와 과학을 IT다">
+<meta property="og:description" content="수업 구성, AI 검증 단계, 선생님 화면, 평가, AI 대화를 발표 순서대로 설명합니다.">
+<meta property="og:url" content="https://scienceisjo.github.io/ai-science-it/poster.html">
+<meta property="og:image" content="https://scienceisjo.github.io/ai-science-it/assets/hub/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<link rel="icon" href="assets/hub/favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#ffffff;--bg-alt:#f5f5f7;--card:#ffffff;--ink:#1d1d1f;--ink-2:#424245;--ink-3:#6e6e73;
+  --line:#e0e0e0;--accent:#0066cc;--accent-ink:#ffffff;--nav:rgba(245,245,247,.86);
+  --r-sm:8px;--r-md:12px;--r-lg:18px;--s1:8px;--s2:16px;--s3:24px;--s4:32px;--s5:48px;--s6:64px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#000000;--bg-alt:#1d1d1f;--card:#272729;--ink:#f5f5f7;--ink-2:#d2d2d7;--ink-3:#a1a1a6;
+  --line:#424245;--accent:#2997ff;--accent-ink:#000000;--nav:rgba(29,29,31,.86);
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:17px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+img{max-width:100%;height:auto;display:block}
+.skip{position:absolute;left:-999px;top:0;background:var(--ink);color:var(--bg);padding:12px 16px;z-index:10}
+.skip:focus{left:8px;top:8px}
+.wrap{max-width:800px;margin:0 auto;padding:0 20px}
+header.top{background:var(--bg-alt);padding:var(--s6) 0 var(--s5)}
+.eyebrow{margin:0 0 var(--s1);font-size:15px;font-weight:600;color:var(--ink-3)}
+h1{margin:0 0 var(--s2);font-size:clamp(32px,1.4rem + 4.2vw,52px);line-height:1.12;letter-spacing:-.02em;font-weight:600}
+h2{margin:0 0 var(--s3);font-size:clamp(27px,1.2rem + 2.6vw,38px);line-height:1.18;letter-spacing:-.02em;font-weight:600}
+h3{margin:var(--s5) 0 var(--s2);font-size:20px;line-height:1.35;font-weight:600}
+p{margin:0 0 var(--s2)}
+.lead{font-size:clamp(18px,1rem + .6vw,21px);color:var(--ink-2);max-width:34em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:var(--s3)}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{color:var(--accent);background:transparent}
+.btn:hover{filter:brightness(1.08)}
+nav.parts{position:sticky;top:0;z-index:5;background:var(--nav);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid var(--line)}
+nav.parts ul{list-style:none;margin:0 auto;padding:0 12px;max-width:800px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.parts ul::-webkit-scrollbar{display:none}
+nav.parts a{display:flex;align-items:center;min-height:48px;padding:0 10px;white-space:nowrap;font-size:15px;color:var(--ink-2);text-decoration:none}
+nav.parts a:hover{color:var(--accent)}
+section.part{padding:var(--s6) 0}
+section.part:nth-of-type(even){background:var(--bg-alt)}
+.say{margin:0 0 var(--s4);padding:var(--s3);border-radius:var(--r-lg);background:var(--bg-alt);border:1px solid var(--line)}
+section.part:nth-of-type(even) .say{background:var(--card)}
+.say h3{margin:0 0 var(--s1);font-size:15px;color:var(--accent)}
+.say p{margin:0;font-size:18px;line-height:1.7}
+.say p + p{margin-top:var(--s2)}
+figure{margin:0 0 var(--s3)}
+figure img{width:100%;border-radius:var(--r-md);border:1px solid var(--line);background:#fff}
+figcaption{margin-top:var(--s1);font-size:15px;color:var(--ink-3)}
+.two{display:grid;gap:var(--s2)}
+@media (min-width:680px){.two{grid-template-columns:1fr 1fr}}
+dl.facts{margin:0;border-top:1px solid var(--line)}
+dl.facts > div{padding:14px 0;border-bottom:1px solid var(--line)}
+dl.facts dt{font-weight:600;margin-bottom:2px}
+dl.facts dd{margin:0;color:var(--ink-2)}
+@media (min-width:680px){dl.facts > div{display:grid;grid-template-columns:11em 1fr;gap:var(--s3)}dl.facts dt{margin:0}}
+.tbl{width:100%;border-collapse:collapse;margin:0 0 var(--s3);font-size:16px}
+.tbl caption{text-align:left;font-weight:600;padding-bottom:var(--s1)}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+.tbl thead th{font-size:15px;color:var(--ink-3);font-weight:600}
+.tbl tbody th{font-weight:600;white-space:nowrap;width:4.5em}
+.links{display:flex;flex-wrap:wrap;gap:6px 24px;margin:var(--s3) 0 0;padding:0;list-style:none}
+.links a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none}
+.links a::after{content:"›";margin-left:6px;font-size:1.2em;line-height:1}
+.links a:hover{text-decoration:underline}
+footer{padding:var(--s5) 0 var(--s6);border-top:1px solid var(--line);color:var(--ink-3);font-size:15px}
+footer p{margin:0 0 var(--s1)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">AI융합교육 성과교류회 포스터 발표</p>
+    <h1>포스터 발표 자세히 보기</h1>
+    <p class="lead">AI융합교육 교사연구회 「AI와 과학을 IT다」가 만든 고등학교 1학년 과학 수업 웹앱을 발표 순서대로 설명합니다. 발표 자료의 QR을 찍으면 그 쪽의 설명이 바로 열립니다.</p>
+    <div class="cta">
+      <a class="btn primary" href="hub.html">수업 자료 모음 열기</a>
+      <a class="btn ghost" href="dashboard.html?demo=1">예시 수업 열기</a>
+    </div>
+  </div>
+</header>
+
+<nav class="parts" aria-label="발표 순서">
+  <ul>
+    <li><a href="#open">시작</a></li>
+    <li><a href="#lesson">수업 구성</a></li>
+    <li><a href="#check">AI 검증 단계</a></li>
+    <li><a href="#class">선생님 화면</a></li>
+    <li><a href="#score">평가</a></li>
+    <li><a href="#chat">AI 대화</a></li>
+    <li><a href="#now">지금 단계</a></li>
+  </ul>
+</nav>
+
+<main id="main">
+
+<section class="part" id="open">
+  <div class="wrap">
+    <p class="eyebrow">발표 자료 1쪽, 2쪽</p>
+    <h2>발표를 시작할 때</h2>
+    <div class="say">
+      <h3>발표에서 말하는 내용</h3>
+      <p>안녕하십니까. AI융합교육 교사연구회 「AI와 과학을 IT다」입니다. 저희는 학생이 자료를 읽고 자기 설명을 고쳐 가는 과학 수업을 웹앱으로 만들었습니다.</p>
+      <p>AI가 설명을 바로 만들어 주는 지금, 학생에게는 그 설명을 자료로 확인하는 힘이 필요하다고 보았습니다. 고등학교 1학년 과학 수업용으로 프로그램 두 개를 4차시씩 만들었습니다.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>발표 시간</dt><dd>여덟 쪽을 3분 안에 넘깁니다. 한 쪽에 20초쯤 씁니다. 이 페이지의 「발표에서 말하는 내용」을 차례로 읽으면 2분 50초쯤 걸립니다.</dd></div>
+      <div><dt>QR이 있는 쪽</dt><dd>3쪽부터 7쪽까지 오른쪽 위에 QR이 있습니다. 질문이 나오면 그 쪽의 QR로 이 페이지의 자세한 설명을 엽니다. 8쪽의 QR은 수업 자료 모음으로 갑니다.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="part" id="lesson">
+  <div class="wrap">
+    <p class="eyebrow">발표 자료 3쪽</p>
+    <h2>두 프로그램과 수업 흐름</h2>
+    <div class="say">
+      <h3>발표에서 말하는 내용</h3>
+      <p>NET ZERO ECO-CITY는 「탄소가 적으면 좋은 도시일까요?」라는 질문으로 실제 도시의 배출량 자료를 비교합니다. 화석 수사대는 「화석만 보고 과거를 어디까지 알 수 있을까요?」를 묻습니다. 학생은 3D 지도를 다니며 자료를 조사하고 설명을 씁니다.</p>
+    </div>
+    <div class="two">
+      <figure><img src="assets/poster/map-netzero.jpg" width="1400" height="788" alt="NET ZERO ECO-CITY 학생 화면. 건물과 강이 있는 3D 도시 지도와 다음 장소 안내가 보입니다."><figcaption>NET ZERO ECO-CITY 학생 화면</figcaption></figure>
+      <figure><img src="assets/poster/map-fossil.jpg" width="1400" height="788" loading="lazy" alt="화석 수사대 학생 화면. 바다 위 섬 지도에 탐구 장소 네 곳과 자료실 세 곳의 이름표가 보입니다."><figcaption>화석 수사대 학생 화면</figcaption></figure>
+    </div>
+
+    <h3>자세한 설명</h3>
+    <dl class="facts">
+      <div><dt>대상과 시간</dt><dd>고등학교 1학년 과학 수업입니다. 프로그램마다 4차시이고 1차시는 50분입니다.</dd></div>
+      <div><dt>준비</dt><dd>설치할 것이 없습니다. 학생은 웹 브라우저로 주소를 열고, 선생님이 알려 준 입장 코드로 들어옵니다.</dd></div>
+      <div><dt>수업 흐름</dt><dd>사건과 질문 만나기, 자료 조사하기, 비교하고 설명하기, 고치고 공유하기의 네 단계로 진행합니다.</dd></div>
+      <div><dt>3D 지도</dt><dd>학생은 지도에서 탐구 장소를 찾아가 그 자리에서 탐구 단계를 엽니다. NET ZERO는 차시마다 다섯 단계, 화석 수사대는 차시마다 네 단계입니다.</dd></div>
+      <div><dt>자료</dt><dd>NET ZERO는 Our World in Data와 Global Carbon Budget의 수치를 씁니다. 화석 수사대는 해양 생물 과의 수 그래프와 화석 관찰 자료를 씁니다.</dd></div>
+      <div><dt>교사 설명자료</dt><dd>차시마다 선생님이 화면에 띄워 설명하는 교사 설명자료가 있습니다. 수업 자료 모음에서 차시별로 엽니다.</dd></div>
+    </dl>
+
+    <h3>차시 구성</h3>
+    <table class="tbl">
+      <thead><tr><th scope="col">차시</th><th scope="col">NET ZERO ECO-CITY</th><th scope="col">화석 수사대</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1차시</th><td>왜 넷제로가 필요할까?</td><td>다섯 번의 침묵</td></tr>
+        <tr><th scope="row">2차시</th><td>실제 도시는 무엇을 바꿀까?</td><td>시간이 뒤섞인 방</td></tr>
+        <tr><th scope="row">3차시</th><td>에너지 제로이면 탄소도 제로일까?</td><td>표본실의 거짓말</td></tr>
+        <tr><th scope="row">4차시</th><td>도시 설계를 데이터로 검증하자</td><td>지구의 기억을 연결하라</td></tr>
+      </tbody>
+    </table>
+    <ul class="links">
+      <li><a href="./">NET ZERO ECO-CITY 열기</a></li>
+      <li><a href="fossil-detectives/">화석 수사대 열기</a></li>
+      <li><a href="hub.html">수업 자료 모음</a></li>
+      <li><a href="about.html">수업 소개</a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="part" id="check">
+  <div class="wrap">
+    <p class="eyebrow">발표 자료 4쪽</p>
+    <h2>AI의 설명을 검증하는 단계</h2>
+    <div class="say">
+      <h3>발표에서 말하는 내용</h3>
+      <p>NET ZERO 2차시의 「AI 판단 검증」입니다. AI가 코펜하겐이 스톡홀름보다 더 친환경적이라고 말합니다. 학생은 수치가 자료와 맞는지, 비교 기간과 산정 범위가 같은지 확인한 뒤 AI의 판단을 받아들일지 정하고 근거를 씁니다.</p>
+    </div>
+    <figure><img src="assets/poster/ai-check.jpg" width="1400" height="679" loading="lazy" alt="AI 판단 검증 화면. AI의 판단 문장 아래에 확인한 것 네 가지와 그대로 수용, 일부만 수용, 거부 버튼, 근거를 쓰는 칸이 있습니다."><figcaption>NET ZERO 2차시 4단계 「AI 판단 검증」</figcaption></figure>
+
+    <h3>자세한 설명</h3>
+    <dl class="facts">
+      <div><dt>화면의 AI 문장</dt><dd>이 단계에 나오는 AI의 문장은 연구회가 미리 정해 둔 문장입니다. 학생이 자료로 따져 볼 점이 들어 있습니다. 2차시의 문장은 73%라는 수치는 맞지만 두 도시의 비교 기간이 다릅니다.</dd></div>
+      <div><dt>학생이 하는 일</dt><dd>수치가 자료와 맞는지, 비교 기간과 산정 범위가 같은지, 부문 구성까지 보았는지 확인합니다. 그 뒤 받아들일 정도를 고르고 근거를 씁니다.</dd></div>
+      <div><dt>평가</dt><dd>NET ZERO 루브릭의 영역 C 「AI 응답의 비판적 검증」이 이 단계의 답을 봅니다.</dd></div>
+      <div><dt>유지와 수정</dt><dd>처음 설명을 그대로 둘지 고칠지는 학생이 근거를 보고 정합니다. 근거가 충분하면 처음 설명을 유지해도 고친 것과 똑같이 인정합니다.</dd></div>
+    </dl>
+
+    <h3>AI를 검증하는 단계</h3>
+    <table class="tbl">
+      <thead><tr><th scope="col">차시</th><th scope="col">단계 이름</th><th scope="col">학생이 견주어 보는 것</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">NET ZERO 1</th><td>AI 설명 확인</td><td>AI 설명 속 주장 두 가지와 앞 단계의 자료</td></tr>
+        <tr><th scope="row">NET ZERO 2</th><td>AI 판단 검증</td><td>AI의 판단과 두 도시의 배출 자료</td></tr>
+        <tr><th scope="row">NET ZERO 3</th><td>AI 추천 고르기</td><td>AI 추천 두 가지와 앞 단계에서 얻은 결과</td></tr>
+        <tr><th scope="row">NET ZERO 4</th><td>3D 프롬프트·AI Critic, 3D 결과 검증</td><td>자기 계획, 프롬프트, AI가 만든 3D 결과</td></tr>
+        <tr><th scope="row">화석 3</th><td>화석과 복원 모형 비교하기</td><td>복원 모형과 화석 관찰 기록</td></tr>
+      </tbody>
+    </table>
+    <ul class="links">
+      <li><a href="inquiry.html?lesson=2&amp;step=0&amp;map-preview=2&amp;presentation=1">2차시 탐구 화면 열기</a></li>
+      <li><a href="teacher.html?lesson=2">2차시 교사 설명자료</a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="part" id="class">
+  <div class="wrap">
+    <p class="eyebrow">발표 자료 5쪽</p>
+    <h2>선생님 화면</h2>
+    <div class="say">
+      <h3>발표에서 말하는 내용</h3>
+      <p>선생님 화면입니다. 학생이 입장 코드로 들어오면 누가 어느 단계에 있는지 한 화면에 나옵니다. 손을 든 학생은 위에 따로 표시되고, 「모두 멈춤」과 「설명 화면 띄우기」로 반 전체에 한 번에 안내합니다.</p>
+    </div>
+    <figure><img src="assets/poster/dashboard.jpg" width="1600" height="689" loading="lazy" alt="선생님 수업 화면. 위에 입장 코드와 모두 멈춤, 설명 화면 띄우기, 모두 모으기 버튼이 있고 아래에 학생 스물여덟 명의 칸이 있습니다."><figcaption>예시 수업의 수업 화면. 학생은 모두 가상입니다.</figcaption></figure>
+
+    <h3>자세한 설명</h3>
+    <dl class="facts">
+      <div><dt>수업 열기</dt><dd>수업 이름과 방 비밀번호를 적어 방을 만들면 여섯 자리 입장 코드와 학생 링크가 나옵니다. 학급 하나에 방 하나를 씁니다.</dd></div>
+      <div><dt>학생 칸</dt><dd>칸마다 학번과 이름, 모둠, 지금 있는 단계, 진행 정도가 나옵니다. 손을 든 학생은 맨 위에 모이고 칸에 노란 테두리가 생깁니다.</dd></div>
+      <div><dt>모두 멈춤</dt><dd>학생 화면에 잠깐 멈춤 안내가 덮입니다. 다시 누르면 풀리고, 학생이 쓰던 글은 그대로 있습니다.</dd></div>
+      <div><dt>설명 화면 띄우기</dt><dd>학습하기 쪽, 선생님 슬라이드, 알림 글 가운데 하나를 골라 학생 화면에 띄웁니다.</dd></div>
+      <div><dt>모두 모으기</dt><dd>차시와 장소를 고르면 모든 학생 캐릭터가 그 자리로 옮겨집니다.</dd></div>
+      <div><dt>답 모아보기</dt><dd>질문을 고르면 반 전체의 답이 한 화면에 모입니다. 좋은 답은 이름을 가리고 학생 화면에 띄웁니다.</dd></div>
+      <div><dt>더 보기</dt><dd>이동 잠금, 친구 캐릭터 표시, 갤러리, AI 대화, 타이머가 있습니다.</dd></div>
+    </dl>
+    <figure style="margin-top:32px"><img src="assets/poster/answers.jpg" width="1600" height="863" loading="lazy" alt="답 모아보기 화면. 왼쪽에 질문 목록이 있고 오른쪽에 학생들의 답이 줄지어 있습니다."><figcaption>답 모아보기</figcaption></figure>
+    <ul class="links">
+      <li><a href="dashboard.html?demo=1">예시 수업 열기</a></li>
+      <li><a href="class-guide.html">선생님 화면 따라 하기</a></li>
+      <li><a href="manual.html">교사 매뉴얼</a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="part" id="score">
+  <div class="wrap">
+    <p class="eyebrow">발표 자료 6쪽</p>
+    <h2>평가</h2>
+    <div class="say">
+      <h3>발표에서 말하는 내용</h3>
+      <p>학생의 답은 채점표로 모입니다. NET ZERO는 21개 요소 63점, 화석 수사대는 8개 요소 50점의 루브릭이 들어 있습니다. 선생님은 학생의 답과 단계 기준을 나란히 보면서 점수를 정합니다.</p>
+    </div>
+    <figure><img src="assets/poster/focus.jpg" width="1600" height="710" loading="lazy" alt="채점 화면. 왼쪽에 학생 답, 오른쪽에 상 3점, 중 2점, 하 1점, 무응답 0점의 단계 기준과 선생님 메모 칸이 있습니다."><figcaption>요소 하나를 채점하는 화면. 학생 답과 단계 기준이 나란히 나옵니다.</figcaption></figure>
+
+    <h3>자세한 설명</h3>
+    <dl class="facts">
+      <div><dt>NET ZERO 루브릭</dt><dd>21개 요소이고 요소마다 상 3점, 중 2점, 하 1점, 무응답 0점입니다. 영역은 A 데이터 해석과 근거, B 과학 개념과 설계 타당성, C AI 응답의 비판적 검증, D 표현과 의사소통입니다.</dd></div>
+      <div><dt>화석 수사대 루브릭</dt><dd>P1부터 P8까지 여덟 요소이고 요소마다 A부터 E까지 다섯 단계입니다. 합계는 50점입니다.</dd></div>
+      <div><dt>채점 방법</dt><dd>채점표에서 칸을 고르면 바로 저장됩니다. 「근거」를 누르면 그 요소의 근거가 되는 학생 답과 단계 기준이 함께 나옵니다. 채점표는 CSV로 내려받습니다.</dd></div>
+      <div><dt>AI 채점 제안</dt><dd>「AI 채점 제안 받기」는 AI가 단계를 제안하는 기능입니다. 점수는 선생님이 정합니다. 학급 서버에 AI 키를 등록한 뒤에 동작합니다.</dd></div>
+      <div><dt>AI 사용 횟수</dt><dd>학생이 AI 대화를 쓴 횟수는 점수에 넣지 않습니다.</dd></div>
+      <div><dt>학생 기록</dt><dd>학습 시간, 직접 쓴 글자 수, 답을 고친 횟수, 실제 수치 근거 수를 학생별로 봅니다.</dd></div>
+    </dl>
+    <figure style="margin-top:32px"><img src="assets/poster/scores.jpg" width="1600" height="772" loading="lazy" alt="채점표 화면. 학생마다 루브릭 요소별 단계를 고르는 칸이 표로 놓여 있습니다."><figcaption>채점표</figcaption></figure>
+    <ul class="links">
+      <li><a href="dashboard.html?demo=1">예시 수업에서 채점표 보기</a></li>
+      <li><a href="manual.html">교사 매뉴얼의 평가와 연구 기록</a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="part" id="chat">
+  <div class="wrap">
+    <p class="eyebrow">발표 자료 7쪽</p>
+    <h2>AI 대화</h2>
+    <div class="say">
+      <h3>발표에서 말하는 내용</h3>
+      <p>학생이 막힐 때 묻는 「AI 대화」도 만들었습니다. AI는 답을 대신 쓰지 않고 다음에 확인할 것을 질문으로 알려 줍니다. 선생님이 열 때만 나오고 대화는 선생님이 볼 수 있습니다. 학급 서버에 AI 키를 등록하면 수업에서 씁니다.</p>
+    </div>
+    <div class="two">
+      <figure><img src="assets/poster/chat.jpg" width="1240" height="904" loading="lazy" alt="학생 화면의 AI 대화 창. 학생의 질문 아래에 AI가 되묻는 문장이 있고, 한 시간에 보낼 수 있는 횟수가 적혀 있습니다."><figcaption>학생 화면의 AI 대화 창</figcaption></figure>
+      <figure><img src="assets/poster/chat-log.jpg" width="1600" height="689" loading="lazy" alt="선생님 화면의 대화 보기 창. 학생별로 질문과 AI의 답이 줄지어 있습니다."><figcaption>선생님 화면의 「대화 보기」</figcaption></figure>
+    </div>
+
+    <h3>자세한 설명</h3>
+    <dl class="facts">
+      <div><dt>AI가 하는 일</dt><dd>학생이 지금 하고 있는 탐구 단계와 쓴 답을 읽고, 다음에 확인할 것을 질문으로 알려 줍니다.</dd></div>
+      <div><dt>AI가 하지 않는 일</dt><dd>답 문장을 대신 쓰지 않습니다. 맞고 틀림과 점수를 말하지 않습니다. AI를 검증하는 단계에서는 검증과 계산을 대신하지 않습니다. 친구와 서로 검토하는 단계에서는 친구의 질문을 대신 만들지 않습니다.</dd></div>
+      <div><dt>선생님의 조작</dt><dd>「더 보기」에서 AI 대화를 열고 닫습니다. 한 시간에 보낼 수 있는 횟수를 정합니다. 「대화 보기」에서 학생별 대화를 보고 한 줄씩 지웁니다.</dd></div>
+      <div><dt>개인정보</dt><dd>학생 이름과 학번은 AI로 보내지 않습니다.</dd></div>
+      <div><dt>쓰는 AI</dt><dd>Anthropic의 Claude입니다. 학생 기기에서 바로 부르지 않고 학급 서버를 거쳐 부릅니다.</dd></div>
+      <div><dt>여는 기준</dt><dd>자료를 읽고 근거를 담는 단계와 긴 글을 쓰기 직전에 엽니다. 친구와 서로 검토하는 시간과 개인 수행평가 보고서를 설계하는 시간에는 닫습니다. 학생이 AI 문장을 검증하는 단계에 열어 두었다면 「대화 보기」에서 학생이 검증을 AI에게 맡기려 했는지 확인합니다. 교사 매뉴얼의 「AI 대화를 열고 닫는 기준」에 단계별로 적었습니다.</dd></div>
+      <div><dt>지금 상태</dt><dd>화면은 공개 주소에 반영했습니다. 학급 서버에 AI 키를 등록하면 실제 수업에서 동작합니다. 예시 수업에서는 체험용 답이 나옵니다.</dd></div>
+    </dl>
+    <ul class="links">
+      <li><a href="dashboard.html?demo=1">예시 수업 열기</a></li>
+      <li><a href="class-guide.html#control">따라 하기의 수업 조작</a></li>
+      <li><a href="manual.html">교사 매뉴얼</a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="part" id="now">
+  <div class="wrap">
+    <p class="eyebrow">발표 자료 8쪽</p>
+    <h2>지금 단계</h2>
+    <div class="say">
+      <h3>발표에서 말하는 내용</h3>
+      <p>수업 자료와 예시 수업은 모두 공개해 두었습니다. QR로 직접 열어 보시기 바랍니다. 감사합니다.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>공개한 것</dt><dd>학생 화면 두 개, 차시별 교사 설명자료, 선생님 화면과 예시 수업, 교사 매뉴얼, 선생님 화면 따라 하기를 공개했습니다.</dd></div>
+      <div><dt>AI 키 등록 뒤 동작하는 것</dt><dd>AI 대화, 「AI로 답 묶어 보기」, AI 채점 제안입니다.</dd></div>
+      <div><dt>학습 효과</dt><dd>수업 소개에 적은 대로, 학습 효과가 입증되었다고 소개하는 단계는 아닙니다. 비교집단을 둘 때 맞출 조건과 기록할 것은 교사 매뉴얼에 적었습니다.</dd></div>
+    </dl>
+    <ul class="links">
+      <li><a href="hub.html">수업 자료 모음</a></li>
+      <li><a href="about.html">수업 소개</a></li>
+      <li><a href="research.html">연구 안내</a></li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>AI융합교육 교사연구회 「AI와 과학을 IT다」</p>
+    <p>화면 속 학생 이름과 답은 예시 수업의 가상 자료입니다.</p>
+  </div>
+</footer>
+<script>
+addEventListener("load", function () {
+  var id = location.hash.slice(1), el = id && document.getElementById(id);
+  if (el) { document.documentElement.style.scrollBehavior = "auto"; el.scrollIntoView(); document.documentElement.style.scrollBehavior = ""; }
+});
+</script>
+</body>
+</html>
