@@ -18,20 +18,20 @@
       { name: '에너지 구성 비교', action: '화석연료·저탄소 에너지 비율을 보고 CO₂ 변화와 비교한 점을 근거로 저장합니다.', keys: ['l1_pick', 'l1_compare'] },
       { name: '처음 설명 다시 보기', action: '새 데이터까지 보고 처음 설명을 유지할지 수정할지 정합니다.', keys: ['l1_keep', 'l1_revise'] },
       { name: 'AI 설명 확인', action: 'AI가 만든 설명을 두 주장으로 나누어 직접 확인할 수 있는지 판단합니다.', keys: ['l1_qa', 'l1_qb'] },
-      { name: 'CER 카드', action: '주장·근거·추론으로 넷제로 도시가 필요한 이유를 정리합니다.', keys: ['l1_claim', 'l1_use', 'l1_reason'] }
+      { name: 'CER 카드', action: '주장을 고르거나 직접 쓰고, 두 자료를 근거로 까닭을 한 문장으로 적습니다.', keys: ['l1_claim', 'l1_use', 'l1_reason'] }
     ],
     [
       { name: '두 도시 총배출량', action: '두 도시의 총배출량 변화를 보고 첫 판단과 사용한 변수를 저장합니다.', keys: ['l2_first', 'l2_var', 'l2_why1'] },
       { name: '부문별 배출 구성', action: '두 도시의 부문별 배출 구성을 비교한 점을 근거로 저장합니다.', keys: ['l2_compare'] },
-      { name: '처음 판단 다시 보기', action: '부문 데이터까지 보고 처음 판단이 그대로인지 바뀌었는지 씁니다.', keys: ['l2_same', 'l2_why2'] },
+      { name: '처음 판단 다시 보기', action: '부문별 자료를 보고 첫 판단과 달라졌는지, 그 이유는 무엇인지 고릅니다.', keys: ['l2_same', 'l2_why2'] },
       { name: 'AI 판단 검증', action: 'AI의 판단을 데이터 두 개로 검증하고 받아들일지 정합니다.', keys: ['l2_chk', 'l2_ai', 'l2_aiwhy'] },
-      { name: 'CASE CARD', action: '문제·데이터 증거·정책·효과와 한계를 정리하고 내 도시에 가져올 전략을 고릅니다.', keys: ['l2_city', 'l2_prob', 'l2_use', 'l2_policy', 'l2_limit', 'l2_take'] }
+      { name: 'CASE CARD', action: '도시의 정책과 자료를 대조한 뒤 우리 도시에 가져올 전략을 고르고 까닭을 한 문장으로 적습니다.', keys: ['l2_city', 'l2_prob', 'l2_use', 'l2_policy', 'l2_limit', 'l2_take'] }
     ],
     [
       { name: 'Energy Zero 건물', action: '태양광 패널 용량을 바꾸며 건물 하루 전체의 에너지 수지를 계산하고 저장합니다.', keys: ['l3_p', 'l3_note'] },
       { name: '도시 Carbon Budget', action: '건물이 모두 Energy Zero여도 도시에 탄소가 남는 이유를 찾고 먼저 줄일 부문을 고릅니다.', keys: ['l3_why', 'l3_first', 'l3_firstwhy'] },
-      { name: 'AI 추천 고르기', action: 'AI의 두 기술 추천을 채택·근거 추가 후 채택·거부 가운데 하나로 정하고 이유를 씁니다.', keys: ['l3_r_wind', 'l3_rw_wind', 'l3_r_ins', 'l3_rw_ins'] },
-      { name: 'ECO-CITY PLAN', action: '데이터에 맞는 기술을 골라 내 도시 계획을 저장합니다.', keys: ['l3_prob', 'l3_tech', 'l3_techwhy', 'l3_lim'] },
+      { name: 'AI 추천 고르기', action: 'AI의 두 기술 추천을 채택·근거 추가 후 채택·거부 가운데 하나로 정하고 이유를 고르거나 직접 씁니다.', keys: ['l3_r_wind', 'l3_rw_wind', 'l3_r_ins', 'l3_rw_ins'] },
+      { name: 'ECO-CITY PLAN', action: '태양광과 풍력의 적용 조건을 살펴보고, 도시에 필요한 기술을 골라 까닭을 한 문장으로 적습니다.', keys: ['l3_prob', 'l3_tech', 'l3_techwhy', 'l3_lim'] },
       { name: 'DATA PASSPORT', action: '1~3차시에 저장한 근거와 산출물을 한곳에서 확인합니다.', keys: [] }
     ],
     [
@@ -53,7 +53,7 @@
     l2_chk: 'AI 판단에서 확인한 것', l2_ai: 'AI 판단을 받아들인 정도', l2_aiwhy: 'AI 판단에 대한 근거',
     l2_city: 'CASE CARD 도시', l2_prob: '문제(가장 큰 배출원)', l2_use: 'CASE CARD 데이터 증거', l2_policy: '데이터로 추론한 정책',
     l2_limit: '효과와 한계', l2_take: '내 도시에 가져올 전략 1개와 데이터 근거',
-    l3_p: '하루 수지를 0 이상으로 만든 패널 용량', l3_note: '패널 용량과 그래도 남는 문제',
+    l3_p: '하루 수지를 0 이상으로 만든 패널 용량', l3_note: '하루 발전량이 충분해도 더 확인할 점',
     l3_why: '탄소가 남은 이유', l3_first: '가장 먼저 줄일 부문', l3_firstwhy: '그 부문을 고른 데이터 근거',
     l3_r_wind: 'AI 추천 「대형 풍력발전 단지」 판단', l3_rw_wind: '풍력 추천 판단 이유', l3_r_ins: 'AI 추천 「건물 단열·차양」 판단', l3_rw_ins: '단열 추천 판단 이유',
     l3_prob: 'PLAN · 해결할 문제', l3_tech: 'PLAN · 적용 기술', l3_techwhy: 'PLAN · 기술 선택의 데이터 근거', l3_lim: 'PLAN · 예상 한계',
@@ -76,7 +76,7 @@
     put('l2_same', l2.same); put('l2_why2', l2.why2); put('l2_chk', (l2.chk || []).map(k => CHK[k] || k).join(', '));
     put('l2_ai', l2.ai); put('l2_aiwhy', l2.aiwhy);
     if (st.out && st.out.l2 || l2.city) put('l2_city', l2.city || '코펜하겐');
-    put('l2_prob', l2.prob); put('l2_use', (l2.use || []).map(evText).filter(Boolean).join('\n')); put('l2_policy', l2.policy); put('l2_limit', l2.limit); put('l2_take', l2.take);
+    put('l2_prob', l2.prob); put('l2_use', (l2.use || []).map(evText).filter(Boolean).join('\n')); put('l2_policy', l2.policy); put('l2_limit', l2.limit); put('l2_take', [l2.take, l2.takeReason].filter(Boolean).join(' · '));
     if (hasEv('l3a')) put('l3_p', str(l3.p) + ' kW');
     put('l3_note', l3.note); put('l3_why', l3.why); put('l3_first', l3.first); put('l3_firstwhy', l3.firstwhy);
     put('l3_r_wind', l3.r_wind); put('l3_rw_wind', l3.rw_wind); put('l3_r_ins', l3.r_ins); put('l3_rw_ins', l3.rw_ins);
@@ -101,24 +101,24 @@
     const L = st['l' + (l + 1)] || {}, t = v => str(v).trim();
     const need = (ok, message) => ok ? null : { step: s, message };
     if (l === 0) return [
-      () => need(ev('l1a'), '눈에 띄는 변화를 쓰고 「이 두 수치를 근거로 저장」을 눌러 주세요.'),
-      () => need(ev('l1b'), '비교해서 알게 된 점을 쓰고 「이 비교를 근거로 저장」을 눌러 주세요.'),
-      () => need(L.keep && t(L.revise), '처음 설명을 유지할지 수정할지 고르고, 그 이유나 수정한 설명을 써 주세요.'),
+      () => need(ev('l1a'), '두 해의 변화를 고르거나 직접 적고 「이 두 수치를 근거로 저장」을 눌러 주세요.'),
+      () => need(ev('l1b'), '두 자료를 비교한 생각을 고르거나 직접 적고 「이 비교를 근거로 저장」을 눌러 주세요.'),
+      () => need(L.keep && t(L.revise), '처음 설명을 유지할지 수정할지 고르고, 이유나 수정한 설명을 고르거나 직접 써 주세요.'),
       () => need(L.qa && L.qb, 'AI 설명의 주장 A와 B를 각각 판단해 주세요.'),
       () => need(out(1), 'CER 카드를 채우고 「CER 카드 저장」을 눌러 주세요.')
     ][s]();
     if (l === 1) return [
       () => need(ev('l2a'), '도시와 변수를 고르고 「첫 판단 저장」을 눌러 주세요.'),
-      () => need(ev('l2b'), '부문 데이터로 알게 된 점을 쓰고 「이 비교를 근거로 저장」을 눌러 주세요.'),
-      () => need(L.same && t(L.why2), '처음 판단과 같은지 고르고 이유를 써 주세요.'),
-      () => need(L.ai && t(L.aiwhy), 'AI 판단을 어떻게 받아들일지 고르고 근거를 써 주세요.'),
+      () => need(ev('l2b'), '주목한 점을 고르거나 직접 적고 「이 비교를 근거로 저장」을 눌러 주세요.'),
+      () => need(L.same && t(L.why2), '처음 판단과 같은지 고르고 이유를 선택하거나 직접 써 주세요.'),
+      () => need(L.ai && t(L.aiwhy), 'AI 판단을 어떻게 받아들일지 고르고 근거를 선택하거나 직접 써 주세요.'),
       () => need(out(2), 'CASE CARD를 채우고 「CASE CARD 저장」을 눌러 주세요.')
     ][s]();
     if (l === 2) return [
       () => need(ev('l3a'), '하루 수지가 0 이상이 되게 패널 용량을 맞추고 「Energy Zero 결과 저장」을 눌러 주세요.'),
       () => need(ev('l3b'), '먼저 줄일 부문을 고르고 「Carbon Budget 판단 저장」을 눌러 주세요.'),
       () => need(L.r_wind && L.r_ins, 'AI 추천 두 개를 각각 판단해 주세요.'),
-      () => need(out(3), '적용 기술을 고르고 「PLAN 저장」을 눌러 주세요.'),
+      () => need(out(3), '해결할 문제와 기술을 고른 뒤 까닭을 적고 「PLAN 저장」을 눌러 주세요.'),
       () => need(out(3), '3차시 PLAN을 먼저 저장해 주세요.')
     ][s]();
     const pol = Array.isArray(L.pol) ? L.pol : [], pf = L.pf || {};

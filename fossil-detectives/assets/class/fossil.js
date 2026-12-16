@@ -66,7 +66,7 @@
     columns: [
       { id: 'time', label: '학습 시간', unit: '분', get: r => Math.round(Object.values((r && r.active) || {}).reduce((a, b) => a + (Number(b) || 0), 0) / 60), title: '화면이 보이고 조작이 있던 시간(선생님이 멈춘 시간 빼고)' },
       { id: 'filled', label: '쓴 칸', get: r => r.filled, title: '글을 쓰거나 고른 탐구 칸 수' },
-      { id: 'chars', label: '쓴 글자', get: r => r.chars, title: '탐구 칸 글자 수(띄어쓰기 빼고)' },
+      { id: 'chars', label: '답안 글자 수', get: r => r.chars, title: '선택해서 완성한 문장과 직접 쓴 답을 함께 세며, 공백은 제외합니다.' },
       { id: 'sketches', label: '스케치', get: r => r.sketches, title: '표본 스케치를 남긴 수' }
     ],
     slideURL: (lesson, page) => 'teacher.html?lesson=' + lesson + '&s=1&k=last&p=' + (page + 1),

@@ -17,4 +17,7 @@ body .chart.labeled-chart{width:100%;height:auto;min-height:0}
 .ai-check{margin-top:22px;border-top:2px solid #3c7ea1;padding-top:14px}.ai-check h3{font-size:18px}.ai-check blockquote{margin:8px 0;padding:12px 16px;background:#eef3f7;border-left:4px solid #3c7ea1;font-size:16px;line-height:1.7}.ai-choice{border:0;padding:0;margin:12px 0;min-width:0}.ai-choice legend{font-weight:700;font-size:16px;margin-bottom:6px}.ai-choice .choice{cursor:pointer;padding:10px 12px;gap:10px}
 .values.compact{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 @media(max-width:720px){.duo{grid-template-columns:1fr}.question-card h3{font-size:17px}.data-table{font-size:14px}.data-table td{font-size:15px}.data-table th,.data-table td{padding:8px 6px}}
+@media(max-width:540px){
+ .inquiry-page #steps.steps button.step{flex:1 1 30%;min-width:0;padding:8px 2px;word-break:keep-all;overflow-wrap:anywhere;line-height:1.4;text-wrap:balance}
+}
 

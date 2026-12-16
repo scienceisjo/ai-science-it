@@ -67,7 +67,7 @@
   if(l===0&&s===1){
    const r=D.countries[S.country].co2.filter(x=>x.co2!==null&&x.year>=S.start&&x.year<=S.end),a=r[0],b=r.at(-1);if(!a||!b)return '';
    const diff=b.co2-a.co2;
-   return '<details class="reading-worked" data-learning-help="chart" open><summary>선택한 그래프 함께 읽기</summary><p>가로축 <b>연도</b> · 세로축 <b>연간 배출량(백만 tCO₂/년)</b> · 대상 <b>'+esc(names[S.country])+'</b></p><table class="mini-table"><caption>현재 선택한 실제 자료</caption><tr><th>처음</th><th>나중</th><th>나중−처음</th></tr><tr><td>'+a.year+'년<br>'+fmt(a.co2)+'</td><td>'+b.year+'년<br>'+fmt(b.co2)+'</td><td>'+fmt(diff)+' 백만 tCO₂/년</td></tr></table><p>'+ (a.year===b.year?'같은 연도입니다. 비교할 다른 연도를 선택하세요.':diff>0?'이 기간의 끝값이 시작값보다 큽니다. 모든 해에 계속 증가했다는 뜻인지는 중간의 선도 살펴보세요.':diff<0?'이 기간의 끝값이 시작값보다 작습니다. 감소 원인은 이 선만으로 확정할 수 없습니다.':'두 끝값은 같습니다. 중간에도 변화가 없었는지는 그래프를 더 살펴보세요.')+'</p><p class="small">위 해설을 참고해 자료가 내 생각을 뒷받침하는지 판단해 보세요.</p></details>';
+   return '<details class="reading-worked" data-learning-help="chart" open><summary>선택한 그래프 함께 읽기</summary><p>가로축 <b>연도</b> · 세로축 <b>연간 배출량(백만 tCO₂)</b> · 대상 <b>'+esc(names[S.country])+'</b></p><table class="mini-table"><caption>현재 선택한 실제 자료</caption><tr><th>처음</th><th>나중</th><th>나중−처음</th></tr><tr><td>'+a.year+'년<br>'+fmt(a.co2)+'</td><td>'+b.year+'년<br>'+fmt(b.co2)+'</td><td>'+fmt(diff)+' 백만 tCO₂</td></tr></table><p>'+ (a.year===b.year?'같은 연도입니다. 비교할 다른 연도를 선택하세요.':diff>0?'이 기간의 끝값이 시작값보다 큽니다. 모든 해에 계속 증가했다는 뜻인지는 중간의 선도 살펴보세요.':diff<0?'이 기간의 끝값이 시작값보다 작습니다. 감소 원인은 이 선만으로 확정할 수 없습니다.':'두 끝값은 같습니다. 중간에도 변화가 없었는지는 그래프를 더 살펴보세요.')+'</p><p class="small">위 해설을 참고해 자료가 내 생각을 뒷받침하는지 판단해 보세요.</p></details>';
   }
   if(l===1&&s>=1&&s<=3){
    const c=CITIES.find(c=>c.id===S.city),a=c.total[0],b=c.total.at(-1);

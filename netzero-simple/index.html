@@ -59,6 +59,17 @@ textarea:focus,select:focus,input:focus{outline:2px solid var(--green);outline-o
 .field{margin:12px 0}
 .field > label{display:block;font-weight:700;font-size:14.5px;margin-bottom:5px}
 .field > label small{font-weight:400;color:var(--muted)}
+.answer-choice select{display:block;width:100%;max-width:100%;min-height:42px;font-size:15px;text-overflow:ellipsis}
+.answer-choice textarea{min-height:60px;line-height:1.5}
+.answer-choice select~textarea:not([hidden]){display:block;margin-top:6px}
+.answer-choice textarea[hidden]{display:none}
+.answer-line:not(:empty){border-left:3px solid var(--green);margin-top:7px;padding:3px 10px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.source-test{border-block:1px solid var(--line);padding:12px 0;margin:12px 0}
+.source-test p{margin:4px 0;font-size:14px}
+.source-test dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px;margin:6px 0}
+.source-test dt{font-weight:700;color:var(--green)}
+.source-test dd{margin:0}
+@media(max-width:480px){.source-test dl{grid-template-columns:1fr;gap:1px}.source-test dd{margin-bottom:6px}}
 
 .chart{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px 8px 4px;margin:8px 0}
 .chart svg{display:block;width:100%;height:auto}
@@ -153,6 +164,15 @@ body.embed .step:first-child{margin-top:0}
   .hb{grid-template-columns:78px 1fr}
   .step{padding:16px}
 }
+.chart .chart-unit{font-size:13px;color:#36564e;font-weight:650;padding:4px 0 2px 6px}
+.chart svg text{font-variant-numeric:tabular-nums}
+.owid-help{margin:8px 0 14px;background:#f2f7f5;border-left:3px solid #65998d;padding:9px 13px;font-size:13px;line-height:1.65}
+.owid-help summary{cursor:pointer;font-weight:700;color:#195446}
+.owid-help ol{padding-left:1.5em;margin:6px 0 0}
+.chart{container-type:inline-size}
+.chart .plot-narrow{display:none}
+@container (max-width:515px){.chart .plot-wide{display:none}.chart .plot-narrow{display:block}}
+@media(max-width:540px){.chart .plot-wide{display:none}.chart .plot-narrow{display:block}}
 </style>
 </head>
 <body>
@@ -210,6 +230,49 @@ function coach(role, lines){
 }
 function guide(text){ return `<div class="guide"><b>활동</b><span>${text}</span></div>`; }
 function ta(path, ph, rows=3){ return `<textarea data-k="${path}" rows="${rows}" placeholder="${esc(ph)}">${esc(get(path)||'')}</textarea>`; }
+// 선택한 문장과 직접 쓴 답 모두 기존 기록 칸에 문자열로 남긴다.
+// 직접 쓴 답을 잠시 다른 선택지로 바꿔 봐도 같은 화면에서 되찾을 수 있다.
+const writing = new Set(), drafts = new Map();
+function statement(path, label, options){
+  const id='answer-'+path.replace('.', '-'), answer=String(get(path)||'');
+  const items=options.map(o=>Array.isArray(o)?o:[o,o]);
+  const match=items.find(([,value])=>value===answer);
+  const manual=writing.has(path)||(!match&&!!answer);
+  const parts=items.map(([title,value])=>`<option value="${esc(value)}" ${!manual&&answer===value?'selected':''}>${esc(title)}</option>`);
+  return `<div class="field answer-choice">
+    <label for="${id}">${esc(label)}</label>
+    <select id="${id}" data-answer="${path}">
+      <option value="" ${!answer&&!manual?'selected':''}>선택해 주세요</option>
+      ${parts.join('')}
+      <option value="__write" ${manual?'selected':''}>내 생각을 직접 쓰기</option>
+    </select>
+    <div class="answer-line" aria-live="polite">${!manual&&match&&match[0]!==match[1]?esc(answer):''}</div>
+    <textarea data-k="${path}" rows="2" ${manual?'':'hidden'} aria-label="${esc(label)} 직접 쓰기" placeholder="내 생각을 한 문장으로 적어 보세요.">${esc(manual?answer:'')}</textarea>
+  </div>`;
+}
+function changeStatement(select){
+  const path=select.dataset.answer, direct=select.value==='__write';
+  const input=select.parentElement.querySelector('textarea');
+  const summary=select.parentElement.querySelector('.answer-line');
+  if(!input.hidden) drafts.set(path,input.value);
+  input.hidden=!direct;
+  summary.textContent=!direct&&select.value&&select.selectedOptions[0].textContent!==select.value?select.value:'';
+  if(direct){
+    writing.add(path);
+    input.value=drafts.get(path)||'';
+    input.focus();
+  }else writing.delete(path);
+  set(path,direct?input.value:select.value);
+}
+function resetObservation(){
+  const select=$('[data-answer="l1.notice"]');
+  if(select&&select.value&&select.value!=='__write')set('l1.notice','');
+}
+function shortReason(path,question){
+  const id='reason-'+path.replace('.', '-');
+  return `<div class="field answer-choice"><label for="${id}">${esc(question)}</label>
+    <textarea id="${id}" data-k="${path}" rows="2" placeholder="근거를 짚어 한 문장으로 써 보세요.">${esc(get(path)||'')}</textarea></div>`;
+}
 function stepHead(n, tag, title, sub){ return `<div class="step-h"><div class="num">${n}</div><div><span class="tag">${tag}</span><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</div></div>`; }
 function locked(n, tag, title, why){ return `<section class="step locked">${stepHead(n,tag,title)}<div class="lockmsg">🔒 ${why}</div></section>`; }
 function hero(n, en, title, q, flowOn){
@@ -219,17 +282,28 @@ function hero(n, en, title, q, flowOn){
 }
 
 /* ---------- SVG line chart ---------- */
-function lineChart({series, xMin, xMax, yMax, yLabel, xStep, marks=[], xFmt=(x)=>x, w=720, h=300, dots=false, vbands=[]}){
-  const L=56, R=16, T=16, B=34, W=w-L-R, H=h-T-B;
+function lineChart(options){
+  const {series,yLabel}=options;
+  return `<div class="chart-unit">${esc(yLabel)}</div>
+    ${linePlot(options)}${linePlot({...options,w:350,h:250,compact:true})}
+    <div class="legend">${series.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.name)}</span>`).join('')}</div>`;
+}
+function linePlot({compact=false,series, xMin, xMax, yMax, yLabel, xStep, marks=[], xFmt=(x)=>x, w=720, h=300, dots=false, vbands=[]}){
+  const L=compact?52:56, R=22, T=marks.length?34:16, B=34, W=w-L-R, H=h-T-B;
   const ym = yMax ?? niceMax(Math.max(...series.flatMap(s=>s.pts.map(p=>p[1])))*1.05);
   const X = x => L + (x-xMin)/(xMax-xMin)*W, Y = y => T + H - y/ym*H;
   let g = '';
   vbands.forEach(b=>{ g+=`<rect x="${X(b[0])}" y="${T}" width="${X(b[1])-X(b[0])}" height="${H}" fill="${b[2]}" opacity=".5"/>`; });
   for(let i=0;i<=5;i++){ const v=ym*i/5, y=Y(v); g+=`<line x1="${L}" x2="${L+W}" y1="${y}" y2="${y}" stroke="#e6ebe6"/><text x="${L-8}" y="${y+4}" font-size="11.5" text-anchor="end" fill="#5d6b64">${fmt(v, v<10&&ym<=10?1:0)}</text>`; }
-  for(let x=Math.ceil(xMin/xStep)*xStep; x<=xMax; x+=xStep){ g+=`<line x1="${X(x)}" x2="${X(x)}" y1="${T+H}" y2="${T+H+4}" stroke="#8a948f"/><text x="${X(x)}" y="${T+H+18}" font-size="11.5" text-anchor="middle" fill="#5d6b64">${xFmt(x)}</text>`; }
+  const stride=compact?Math.max(1,Math.ceil((xMax-xMin)/xStep/5)):1;
+  for(let x=xMin;x<xMax;x+=xStep*stride){
+    if(X(xMax)-X(x)<36)continue;
+    g+=`<line x1="${X(x)}" x2="${X(x)}" y1="${T+H}" y2="${T+H+4}" stroke="#8a948f"/><text x="${X(x)}" y="${T+H+18}" font-size="12" text-anchor="middle" fill="#43574e">${xFmt(x)}</text>`;
+  }
+  g+=`<text x="${X(xMax)}" y="${T+H+18}" font-size="12" text-anchor="middle" fill="#43574e">${xFmt(xMax)}</text>`;
   g+=`<line x1="${L}" x2="${L+W}" y1="${T+H}" y2="${T+H}" stroke="#8a948f"/>`;
-  g+=`<text x="${12}" y="${T+H/2}" font-size="11.5" fill="#5d6b64" transform="rotate(-90 12 ${T+H/2})" text-anchor="middle">${esc(yLabel)}</text>`;
-  marks.forEach(m=>{ g+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${T}" y2="${T+H}" stroke="${m.c||'#1d2a24'}" stroke-dasharray="4 4" stroke-width="1.3"/><text x="${X(m.x)>L+W-40?X(m.x)-4:X(m.x)+4}" text-anchor="${X(m.x)>L+W-40?'end':'start'}" y="${T+11}" font-size="11.5" font-weight="700" fill="${m.c||'#1d2a24'}">${esc(m.t)}</text>`; });
+  // 단위는 그래프 위에서 눈금과 같은 방향으로 읽는다.
+  marks.forEach((m,i)=>{ g+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${T}" y2="${T+H}" stroke="${m.c||'#1d2a24'}" stroke-dasharray="4 4" stroke-width="1.3"/><text x="${X(m.x)>L+W-40?X(m.x)-4:X(m.x)+4}" text-anchor="${X(m.x)>L+W-40?'end':'start'}" y="${T-7-(i&&Math.abs(X(m.x)-X(marks[0].x))<68?15:0)}" font-size="12" font-weight="700" fill="${m.c||'#1d2a24'}">${esc(m.t)}</text>`; });
   series.forEach(s=>{
     const d = s.pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
     if(s.fill) g+=`<path d="${d}L${X(s.pts.at(-1)[0])},${Y(0)}L${X(s.pts[0][0])},${Y(0)}Z" fill="${s.c}" opacity=".13"/>`;
@@ -237,8 +311,8 @@ function lineChart({series, xMin, xMax, yMax, yLabel, xStep, marks=[], xFmt=(x)=
     if(dots||s.dots) s.pts.forEach(p=>{ g+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="#fff" stroke="${s.c}" stroke-width="2.2"><title>${xFmt(p[0])}: ${fmt(p[1],1)}</title></circle>`; });
     marks.forEach(m=>{ const pt=s.pts.find(p=>p[0]===m.x); if(pt) g+=`<circle cx="${X(pt[0])}" cy="${Y(pt[1])}" r="5" fill="${s.c}" stroke="#fff" stroke-width="2"/>`; });
   });
-  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(yLabel)} 그래프">${g}</svg>
-  <div class="legend">${series.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.name)}</span>`).join('')}</div>`;
+  return `<svg class="${compact?'plot-narrow':'plot-wide'}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(yLabel)} 그래프">${g}</svg>`;
+  // 범례는 두 크기의 그래프에서 함께 사용한다.
 }
 
 /* =========================================================
@@ -253,24 +327,26 @@ function L1(){
   const years = D[c].co2.map(r=>r[0]);
   const yOpt = sel => years.map(y=>`<option ${y==sel?'selected':''}>${y}</option>`).join('');
   const ratio = v2/v1, diff=v2-v1;
-  let html = hero(1,'WHY','우리는 왜 NET ZERO CITY가 필요한가?','에너지는 보존되는데 왜 에너지를 절약하고 탄소배출을 줄여야 할까?',['DATA','INTERPRET','COMPARE','REASON','AI CHECK','CREATE']);
+  let html = hero(1,'WHY','우리에게 넷제로 도시가 왜 필요할까요?','에너지는 보존되는데 왜 에너지를 절약하고 탄소 배출을 줄여야 할까요?',['DATA','INTERPRET','COMPARE','REASON','AI CHECK','CREATE']);
 
   /* step 1 */
-  html += `<section class="step">${stepHead(1,'DATA ① · INTERPRET','연간 CO₂ 배출량 그래프 읽기','두 해를 골라 숫자를 직접 비교한다.')}
-  ${coach('Data Questioner', ['그래프에서 가장 먼저 눈에 들어오는 변화는 무엇인가요?', '그 판단을 뒷받침할 수 있는 <b>서로 다른 두 연도의 수치</b>를 골라 보세요.'])}
-  ${coachOn()?'':guide('그래프에서 가장 눈에 띄는 변화를 찾고, 서로 다른 두 연도의 수치를 골라 비교한다.')}
+  html += `<section class="step">${stepHead(1,'DATA ① · INTERPRET','연간 CO₂ 배출량 그래프 읽기','서로 다른 두 해를 자유롭게 골라 각각의 배출량을 비교해 보세요.')}
+  ${coach('Data Questioner', ['그래프에서 가장 먼저 눈에 들어오는 변화는 무엇인가요?', '연도를 바꿔도 같은 변화가 보이나요?'])}
+  ${coachOn()?'':guide('가로축은 연도, 세로축은 그 해에 배출한 CO₂의 양이에요.')}
   <div class="row"><div class="seg" data-seg="l1.c">${['world','korea'].map(k=>`<button data-v="${k}" aria-pressed="${c===k}">${CN[k]}</button>`).join('')}</div>
   <label class="inline">연도 ① <select data-sel="l1.y1">${yOpt(s.y1)}</select></label>
   <label class="inline">연도 ② <select data-sel="l1.y2">${yOpt(s.y2)}</select></label></div>
-  <div class="chart">${lineChart({series:[{name:`${CN[c]} 연간 CO₂ 배출량`, c:C.red, pts:D[c].co2, fill:true}], xMin:1950, xMax:2024, xStep:10, yLabel:'백만 톤 CO₂', marks:[{x:+s.y1,t:s.y1,c:C.blue},{x:+s.y2,t:s.y2,c:C.blue}]})}</div>
+  <div class="chart">${lineChart({series:[{name:`${CN[c]} 연간 CO₂ 배출량`, c:C.red, pts:D[c].co2, fill:true}], xMin:1950, xMax:2024, xStep:10, yLabel:'연간 CO₂ 배출량 (백만 tCO₂)', marks:[{x:+s.y1,t:s.y1,c:C.blue},{x:+s.y2,t:s.y2,c:C.blue}]})}</div>
   <div class="readout">
-    <div class="stat"><div class="k">${s.y1}년</div><div class="v">${fmt(v1,1)} <small>백만 t</small></div></div>
-    <div class="stat"><div class="k">${s.y2}년</div><div class="v">${fmt(v2,1)} <small>백만 t</small></div></div>
-    <div class="stat hl"><div class="k">변화량</div><div class="v">${diff>=0?'+':''}${fmt(diff,1)} <small>백만 t</small></div></div>
-    <div class="stat hl"><div class="k">몇 배?</div><div class="v">${fmt(ratio,2)} <small>배</small></div></div>
+    <div class="stat"><div class="k">${s.y1}년</div><div class="v">${fmt(v1,1)} <small>백만 tCO₂</small></div></div>
+    <div class="stat"><div class="k">${s.y2}년</div><div class="v">${fmt(v2,1)} <small>백만 tCO₂</small></div></div>
+    <div class="stat hl"><div class="k">변화량 (② − ①)</div><div class="v">${diff>=0?'+':''}${fmt(diff,1)} <small>백만 tCO₂</small></div></div>
+    <div class="stat hl"><div class="k">배율 (② ÷ ①)</div><div class="v">${fmt(ratio,2)} <small>배</small></div></div>
   </div>
-  <p class="src"><span class="real">실제 자료</span> <b>출처</b> OWID Annual CO₂ emissions (Global Carbon Budget) · <b>단위</b> 백만 톤 CO₂ · <b>기간</b> 1950–2024 · <b>수집</b> 2026-09-25 · <a href="https://ourworldindata.org/grapher/annual-co2-emissions-per-country" target="_blank" rel="noopener">원자료 보기</a></p>
-  <div class="field"><label>내가 찾은 가장 눈에 띄는 변화 <small>(숫자를 넣어서)</small></label>${ta('l1.notice','예) 세계 CO₂ 배출량은 1990년 ○○에서 2024년 ○○로 약 ○배 늘었다.')}</div>
+  <p class="src"><span class="real">실제 자료</span> <b>출처</b> OWID Annual CO₂ emissions (Global Carbon Budget) · <b>단위</b> 백만 tCO₂ · <b>수업 자료</b> 1950~2024년 · <b>수집</b> 2026-09-25 · <a href="https://ourworldindata.org/grapher/annual-co2-emissions-per-country" target="_blank" rel="noopener">원자료 보기 (영어)</a></p>
+  ${statement('l1.notice','①과 비교했을 때 ②의 배출량은 어떤가요?',[
+    ['②가 더 많다','②가 더 많다.'],['②가 더 적다','②가 더 적다.'],['두 값이 같다','두 값이 같다.']
+  ].map(([title,tail])=>[title,`${CN[c]}의 CO₂ 배출량은 ① ${s.y1}년 ${fmt(v1,1)}백만 tCO₂, ② ${s.y2}년 ${fmt(v2,1)}백만 tCO₂이다. ${tail}`]))}
   <div class="row"><button class="btn primary" data-act="l1save1">이 두 수치를 근거로 저장</button>${evOf(1).some(e=>e.id==='l1a')?'<span class="msg ok">DATA PASSPORT에 저장됨</span>':''}</div>
   </section>`;
 
@@ -282,19 +358,30 @@ function L1(){
     ${coach('Data Questioner',['좋아요. 그런데 <b>CO₂ 그래프만으로 원인을 단정할 수 있을까요?</b>','원인을 확인하려면 어떤 데이터를 추가로 보면 좋을까요?'])}
     <div class="choices">${[['energy','에너지원 구성 (화석연료·저탄소 비율)'],['pop','인구 수'],['temp','기온 변화']].map(([k,t])=>`<button data-act="l1pick" data-v="${k}">${t}</button>`).join('')}</div></section>`;
   } else {
-    const yrs = D[c].mix.map(r=>r[0]); const m=mix(c,s.y3), m0=D[c].mix[0];
+    const m0=D[c].mix[0], yrs=D[c].mix.slice(1).map(r=>r[0]);
+    const m=+s.y3>m0[0]?mix(c,s.y3):D[c].mix.at(-1);
     const pickMsg = {pop:'인구도 배출에 영향을 줘요. 하지만 같은 인구라도 <b>어떤 에너지를 쓰느냐</b>에 따라 배출이 달라져요. 에너지원 데이터를 먼저 봅시다.', temp:'기온은 CO₂가 늘어난 <b>결과</b>에 가까워요. 원인을 보려면 에너지원 데이터가 더 직접적이에요.', energy:'좋은 선택이에요. 배출의 대부분은 화석연료를 태우는 데서 나와요.'}[s.pick];
-    html += `<section class="step">${stepHead(2,'DATA ② · COMPARE','에너지 구성: 화석연료 vs 저탄소 에너지','같은 나라의 1차에너지 중 화석연료와 저탄소 에너지의 비율을 비교한다.')}
-    ${coach('Data Questioner',[pickMsg, '저탄소 에너지 비율은 늘었나요? 그런데도 CO₂가 계속 늘었다면 왜일까요?'])}
-    ${coachOn()?'':guide('저탄소 에너지 비율이 늘었는지 확인하고, 그런데도 CO₂가 줄지 않은 이유를 생각한다.')}
-    <div class="row"><b>${CN[c]}</b><label class="inline">읽을 연도 <select data-sel="l1.y3">${yrs.map(y=>`<option ${y==s.y3?'selected':''}>${y}</option>`).join('')}</select></label></div>
-    <div class="chart">${lineChart({series:[{name:'화석연료 비율',c:C.gray,pts:D[c].mix.map(r=>[r[0],r[1]])},{name:'저탄소 에너지 비율',c:C.green,pts:D[c].mix.map(r=>[r[0],r[2]])}], xMin:1990, xMax:2024, xStep:5, yMax:100, yLabel:'1차에너지 중 비율(%)', marks:[{x:+s.y3,t:s.y3,c:C.blue}]})}</div>
+    html += `<section class="step">${stepHead(2,'DATA ② · COMPARE','화석연료와 저탄소 에너지 비율 비교하기','전체 1차에너지를 100%로 놓고 두 비율을 비교해 보세요. 저탄소 에너지에는 재생에너지와 원자력이 포함돼요.')}
+    ${coach('Data Questioner',[pickMsg, '저탄소 에너지 비율이 커지면 화석연료를 쓴 양도 꼭 줄어들까요?'])}
+    ${coachOn()?'':guide('화석연료의 비율과 사용량을 구별해서 읽어 보세요.')}
+    <div class="row"><b>${CN[c]}</b><label class="inline">1990년과 비교할 해 <select data-sel="l1.y3">${yrs.map(y=>`<option ${y===m[0]?'selected':''}>${y}</option>`).join('')}</select></label></div>
+    <div class="chart">${lineChart({series:[{name:'화석연료 비율',c:C.gray,pts:D[c].mix.map(r=>[r[0],r[1]])},{name:'저탄소 에너지 비율',c:C.green,pts:D[c].mix.map(r=>[r[0],r[2]])}], xMin:1990, xMax:2024, xStep:5, yMax:100, yLabel:'전체 1차에너지 중 비율 (%)', marks:[{x:m[0],t:m[0],c:C.blue}]})}</div>
     <div class="readout">
       <div class="stat"><div class="k">화석연료 ${m0[0]} → ${m[0]}</div><div class="v">${fmt(m0[1],1)} → ${fmt(m[1],1)} <small>%</small></div></div>
       <div class="stat hl"><div class="k">저탄소 ${m0[0]} → ${m[0]}</div><div class="v">${fmt(m0[2],1)} → ${fmt(m[2],1)} <small>%</small></div></div>
     </div>
-    <p class="src"><span class="real">실제 자료</span> <b>출처</b> OWID Energy mix (Energy Institute 등) · <b>단위</b> 1차에너지 중 비율(%) · 전력만이 아니라 <b>전체 에너지</b> 기준 · <b>기간</b> 1990–2024 · <a href="https://ourworldindata.org/grapher/energy-mix?metric=share&source=low_carbon_energy&tab=line" target="_blank" rel="noopener">원자료 보기</a></p>
-    <div class="field"><label>두 데이터를 비교해 알게 된 점</label>${ta('l1.compare','예) 저탄소 비율은 ○%에서 ○%로 늘었지만, 화석연료가 여전히 ○%라서 …')}</div>
+    <p class="src"><span class="real">실제 자료</span> <b>출처</b> Our World in Data · Energy mix (Energy Institute 등) · <b>수업 자료</b> 1990~2024년 · <a href="https://ourworldindata.org/grapher/energy-mix?metric=share&amp;source=low_carbon_energy&amp;tab=line&amp;time=1990..2024&amp;country=~${c==='world'?'OWID_WRL':'KOR'}" target="_blank" rel="noopener">같은 기간 원자료 보기 (영어)</a></p>
+    <details class="owid-help"><summary>영어 그래프에서 같은 자료를 찾으려면?</summary>
+    <ol><li><b>World</b>(세계) 또는 <b>South Korea</b>(대한민국)를 골라요.</li>
+    <li><b>Metric</b>에서 <b>Share of primary energy</b>를 골라요. 전기만이 아니라 전체 1차에너지가 기준이에요.</li>
+    <li><b>Source</b>를 <b>Low-carbon energy</b>(저탄소 에너지)와 <b>Fossil fuels</b>(화석연료)로 바꿔 보세요. 두 그래프에서 같은 해를 읽어 보세요.</li></ol>
+    원본의 전체 기간은 1800~2025년이에요(2026년 6월 공개본 기준). 나라와 에너지원에 따라 시작 연도가 다르고, 원본이 갱신되면 수업 자료와 값이 다를 수 있어요.</details>
+    <p class="src">같은 기간의 ${CN[c]} 연간 CO₂ 배출량 · ${m0[0]}년 ${fmt(co2(c,m0[0]),1)} → ${m[0]}년 ${fmt(co2(c,m[0]),1)} 백만 tCO₂</p>
+    ${statement('l1.compare','같은 기간에 저탄소 에너지 비율과 CO₂ 배출량은 어떻게 달라졌나요?',[
+      ['둘 다 늘었다','저탄소 에너지 비율과 CO₂ 배출량이 모두 늘었다.'],
+      ['비율은 늘고 배출량은 줄었다','저탄소 에너지 비율은 늘고 CO₂ 배출량은 줄었다.'],
+      ['비율은 줄고 배출량은 늘었다','저탄소 에너지 비율은 줄고 CO₂ 배출량은 늘었다.']
+    ])}
     <div class="row"><button class="btn primary" data-act="l1save2">이 비교를 근거로 저장</button>${evOf(1).some(e=>e.id==='l1b')?'<span class="msg ok">DATA PASSPORT에 저장됨</span>':''}</div>
     </section>`;
   }
@@ -307,24 +394,36 @@ function L1(){
     ${coach('Data Questioner',['새 데이터까지 고려하면 처음의 설명을 <b>유지</b>하겠습니까, <b>수정</b>하겠습니까?', `처음 설명: “${esc(s.notice||'(작성하지 않음)')}”`])}
     ${coachOn()?'':guide(`에너지 구성 데이터까지 보고, 1단계에서 쓴 설명을 유지할지 수정할지 정한다.<br>처음 설명: “${esc(s.notice||'(작성하지 않음)')}”`)}
     <div class="choices">${['유지','수정'].map(k=>`<button data-act="setv" data-k="l1.keep" data-v="${k}" aria-pressed="${s.keep===k}">${k}</button>`).join('')}</div>
-    <div class="field"><label>${s.keep==='수정'?'수정한 설명':'유지하는 이유'}</label>${ta('l1.revise', s.keep==='수정'?'예) CO₂ 증가는 에너지 사용량 증가뿐 아니라 화석연료 비율이 여전히 높기 때문이다.':'예) 에너지 구성 데이터도 같은 방향을 보여 주기 때문이다.')}</div>
+    ${statement('l1.revise',s.keep==='수정'?'처음 설명에 어떤 내용을 더할까요?':'처음 설명을 유지한 까닭은 무엇인가요?',s.keep==='수정'?[
+      '배출량과 에너지 비율의 변화는 따로 살펴야 한다.',
+      '비율만으로는 실제 사용량을 알 수 없다.',
+      '두 해만 보고 전체 기간의 흐름을 단정할 수 없다.'
+    ]:[
+      '처음 고른 두 해의 수치를 다시 확인했다.',
+      '에너지 구성 자료에서도 같은 흐름을 찾았다.',
+      '원인을 단정하지 않고 관찰한 변화만 설명했다.'
+    ])}
     </section>`;
 
     /* step 4 AI literacy */
     const fb = (k,ans) => s['q'+k] ? (s['q'+k]===ans ? '<span class="msg ok">맞아요</span>' : '<span class="msg bad">다시 생각해 보세요</span>') : '';
     html += `<section class="step">${stepHead(4,'AI CHECK','AI 리터러시 미션: AI의 설명도 근거를 확인한다','AI가 만든 설명을 두 주장으로 나누어 판단한다.')}
-    <div class="ai-card"><div class="lab">AI가 만든 설명</div>“세계 CO₂ 배출량은 1950년보다 2024년에 약 6.5배 늘었다. 그 주된 원인은 전 세계 자동차 수가 늘었기 때문이다.”</div>
-    <div class="claim"><div class="t">주장 A. 세계 CO₂ 배출량은 1950년보다 2024년에 약 6.5배 늘었다.</div><div class="choices">${['직접 확인 가능','추가 자료 필요'].map(k=>`<button data-act="setv" data-k="l1.qa" data-v="${k}" aria-pressed="${s.qa===k}">${k}</button>`).join('')}</div>${fb('a','직접 확인 가능')}</div>
+    <div class="ai-card"><div class="lab">AI가 만든 설명</div>“세계 CO₂ 배출량은 2024년에 1950년의 약 6.5배였다. 그 주된 원인은 전 세계 자동차 수가 늘었기 때문이다.”</div>
+    <div class="claim"><div class="t">주장 A. 세계 CO₂ 배출량은 2024년에 1950년의 약 6.5배였다.</div><div class="choices">${['직접 확인 가능','추가 자료 필요'].map(k=>`<button data-act="setv" data-k="l1.qa" data-v="${k}" aria-pressed="${s.qa===k}">${k}</button>`).join('')}</div>${fb('a','직접 확인 가능')}</div>
     <div class="claim"><div class="t">주장 B. 그 주된 원인은 자동차 수가 늘었기 때문이다.</div><div class="choices">${['직접 확인 가능','추가 자료 필요'].map(k=>`<button data-act="setv" data-k="l1.qb" data-v="${k}" aria-pressed="${s.qb===k}">${k}</button>`).join('')}</div>${fb('b','추가 자료 필요')}</div>
-    ${s.qa&&s.qb?`<div class="msg info">주장 A는 1단계 그래프(1950년 ${fmt(co2('world',1950),1)} → 2024년 ${fmt(co2('world',2024),1)} 백만 t, ${fmt(co2('world',2024)/co2('world',1950),2)}배)로 확인할 수 있다. 주장 B는 부문별(교통·전력·산업) 배출 자료가 있어야 판단할 수 있다. 오늘 본 두 데이터에는 자동차 자료가 없다.</div>`:''}
+    ${s.qa&&s.qb?`<div class="msg info">주장 A는 1단계 그래프(1950년 ${fmt(co2('world',1950),1)} → 2024년 ${fmt(co2('world',2024),1)} 백만 tCO₂, ${fmt(co2('world',2024)/co2('world',1950),2)}배)로 확인할 수 있다. 주장 B는 부문별(교통·전력·산업) 배출 자료가 있어야 판단할 수 있다. 오늘 본 두 데이터에는 자동차 자료가 없다.</div>`:''}
     </section>`;
 
     /* step 5 CER */
     const evs = evOf(1);
-    html += `<section class="step">${stepHead(5,'CREATE','CER 카드: 넷제로 도시가 필요한 이유','Evidence에는 실제 데이터 수치 2개 이상을 넣는다.')}
-    <div class="field"><label>Claim 주장</label>${ta('l1.claim','예) 도시는 화석연료 의존을 줄이는 방향으로 바뀌어야 한다.',2)}</div>
-    <div class="field"><label>Evidence 근거 <small>(저장한 데이터를 2개 이상 체크)</small></label><div class="ev-list">${evs.map(e=>`<label><input type="checkbox" data-evk="l1.use" value="${e.id}" ${(s.use||[]).includes(e.id)?'checked':''}>${esc(e.text)}</label>`).join('')}</div></div>
-    <div class="field"><label>Reasoning 추론 <small>(근거가 왜 주장을 뒷받침하는지 과학 개념으로)</small></label>${ta('l1.reason','예) 에너지는 보존되지만 화석연료를 태우면 CO₂가 생기고, 쓸모 있는 형태의 에너지는 줄어든다(에너지 효율). 그래서 …')}</div>
+    html += `<section class="step">${stepHead(5,'CREATE','넷제로 도시가 필요한 이유 · CER 카드','내 생각과 가까운 주장을 고르거나 직접 써 보세요. 두 자료를 근거로 삼아 그 까닭을 한 문장으로 적어 보세요.')}
+    ${statement('l1.claim','주장 · 도시의 탄소 배출을 줄이려면 무엇을 먼저 해야 할까요?',[
+      ['에너지 낭비 줄이기','건물과 교통에서 낭비하는 에너지부터 줄여야 한다.'],
+      ['재생에너지로 전환하기','화석연료로 만든 전기를 태양광·풍력으로 바꿔야 한다.'],
+      ['절약과 전환을 함께 하기','에너지 사용량과 화석연료 의존도를 함께 낮춰야 한다.']
+    ])}
+    <div class="field"><label>근거 · 저장한 두 자료를 확인하고 표시하세요.</label><div class="ev-list">${evs.map(e=>`<label><input type="checkbox" data-evk="l1.use" value="${esc(e.id)}" ${(s.use||[]).includes(e.id)?'checked':''}>${esc(e.text)}</label>`).join('')}</div></div>
+    ${shortReason('l1.reason','추론 · 두 자료의 어떤 변화가 내 주장을 뒷받침하나요? 에너지 사용과 CO₂ 배출을 연결해 보세요.')}
     <div class="row"><button class="btn primary" data-act="l1cer">CER 카드 저장</button></div>
     ${S.out.l1?outCard('CER 카드',S.out.l1):''}
     </section>`;
@@ -354,7 +453,11 @@ function L2(){
   <p class="src"><span class="real">실제 자료</span> <b>스톡홀름</b> ${esc(STO.publication)} · ${esc(STO.boundary)}<br><b>코펜하겐</b> ${esc(CPH.publication)} · ${esc(CPH.boundary)}<br>두 도시는 <b>기준연도와 산정 범위가 다르다.</b> 순위보다 각 도시 안의 변화를 먼저 본다.</p>
   <div class="field"><label>넷제로에 더 가까워 보이는 도시</label><div class="choices">${['스톡홀름','코펜하겐'].map(k=>`<button data-act="setv" data-k="l2.first" data-v="${k}" aria-pressed="${s.first===k}">${k}</button>`).join('')}</div></div>
   <div class="field"><label>그 판단에 사용한 변수</label><div class="choices">${['총배출량 감소율','최근 배출량의 크기','배출이 줄어든 속도'].map(k=>`<button data-act="setv" data-k="l2.var" data-v="${k}" aria-pressed="${s.var===k}">${k}</button>`).join('')}</div></div>
-  <div class="field"><label>판단 이유 <small>(수치 포함)</small></label>${ta('l2.why1','예) 코펜하겐은 2005년 ○○만 t에서 2024년 ○○만 t로 ○% 줄었다.',2)}</div>
+  ${statement('l2.why1','어떤 수치에 주목했나요?',[
+    ['총배출량 감소율',`스톡홀름은 ${fmt(-chg(STO),1)}%, 코펜하겐은 ${fmt(-chg(CPH),1)}% 줄었다.`],
+    ['마지막 해의 총배출량',`스톡홀름은 ${STO.years.at(-1)}년 ${fmt(STO.total.at(-1)/10000)}만 tCO₂e, 코펜하겐은 ${CPH.years.at(-1)}년 ${fmt(CPH.total.at(-1)/10000)}만 tCO₂e였다.`],
+    ['배출량이 줄어든 기간',`스톡홀름은 ${STO.years.at(-1)-STO.years[0]}년 동안 ${fmt(-chg(STO),1)}%, 코펜하겐은 ${CPH.years.at(-1)-CPH.years[0]}년 동안 ${fmt(-chg(CPH),1)}% 줄었다.`]
+  ])}
   <div class="row"><button class="btn primary" data-act="l2save1">첫 판단 저장</button>${evOf(2).some(e=>e.id==='l2a')?'<span class="msg ok">DATA PASSPORT에 저장됨</span>':''}</div>
   </section>`;
 
@@ -375,7 +478,11 @@ function L2(){
       <div class="stat"><div class="k">코펜하겐 친환경 통행 비율(2024)</div><div class="v">71 <small>% (보행·자전거·대중교통)</small></div></div>
     </div>
     <p class="src"><span class="real">실제 자료</span> 같은 보고서에서 부문을 묶어 표시했다(스톡홀름: 난방+기타 전기·가스 / 코펜하겐: 전력+지역난방). 코펜하겐 ‘기타’에는 순흡수가 포함된다. 연도가 다르다(2017 vs 2024).</p>
-    <div class="field"><label>부문 데이터로 알게 된 점</label>${ta('l2.compare','예) 스톡홀름은 난방 배출을 크게 줄였지만 교통이 절반 가까이 남아 있다. 코펜하겐은 …')}</div>
+    ${statement('l2.compare','어떤 점에 주목했나요?',[
+      ['건물 난방·전기 비중','두 도시 모두 건물 난방·전기에서 배출한 비율이 교통보다 높다.'],
+      ['교통 부문의 비중','스톡홀름과 코펜하겐 모두 교통 부문이 전체 배출량의 40%를 넘는다.'],
+      ['비교할 때의 한계','스톡홀름은 2017년, 코펜하겐은 2024년 자료라 같은 해의 상황을 비교하기 어렵다.']
+    ])}
     <div class="row"><button class="btn primary" data-act="l2save2">이 비교를 근거로 저장</button>${evOf(2).some(e=>e.id==='l2b')?'<span class="msg ok">DATA PASSPORT에 저장됨</span>':''}</div>
     </section>`;
   }
@@ -385,9 +492,14 @@ function L2(){
   else {
     html += `<section class="step">${stepHead(3,'REASON','처음 판단과 같은가?')}
     ${coach('Evidence Coach',['처음 판단과 같은가요? 달라졌다면 <b>무엇 때문에</b> 바뀌었나요?'])}
-    ${coachOn()?'':guide('부문 데이터까지 보고 처음 판단이 그대로인지, 바뀌었는지 쓴다.')}
+    ${coachOn()?'':guide('부문별 자료를 보고 첫 판단을 다시 검토하세요.')}
+    <p class="src">처음 고른 도시 · ${esc(s.first||'미선택')} / 판단 기준 · ${esc(s.var||'미선택')}</p>
     <div class="choices">${['처음 판단과 같다','판단이 바뀌었다','판단을 보류한다'].map(k=>`<button data-act="setv" data-k="l2.same" data-v="${k}" aria-pressed="${s.same===k}">${k}</button>`).join('')}</div>
-    <div class="field"><label>이유</label>${ta('l2.why2','예) 감소율은 코펜하겐이 크지만 기간이 다르고, 스톡홀름은 …',2)}</div>
+    ${statement('l2.why2','무엇이 내 판단에 영향을 줬나요?',[
+      '각 도시의 총배출량 감소율을 더 중요하게 봤다.',
+      '남은 배출량에서 교통이 차지하는 비율에 주목했다.',
+      '비교한 기간과 배출량을 계산한 범위가 다르다.'
+    ])}
     </section>`;
 
     const sel = s.ai;
@@ -397,22 +509,39 @@ function L2(){
       ${[['num','73%라는 수치가 데이터와 맞는가?'],['period','두 도시의 비교 기간이 같은가?'],['bound','두 도시의 산정 범위가 같은가?'],['sector','부문 구성(무엇이 남았나)까지 보았는가?']].map(([k,t])=>`<label><input type="checkbox" data-evk="l2.chk" value="${k}" ${(s.chk||[]).includes(k)?'checked':''}>${t}</label>`).join('')}
     </div></div>
     <div class="field"><label>AI 판단을 어떻게 받아들일까?</label><div class="choices">${['그대로 수용','일부만 수용','거부'].map(k=>`<button data-act="setv" data-k="l2.ai" data-v="${k}" aria-pressed="${sel===k}">${k}</button>`).join('')}</div></div>
-    <div class="field"><label>근거</label>${ta('l2.aiwhy','예) 73%는 맞지만, 스톡홀름은 1990–2017, 코펜하겐은 2005–2024라서 …',2)}</div>
+    ${statement('l2.aiwhy','내 판단을 뒷받침하는 근거는 무엇인가요?',[
+      ['배출량 수치 확인',`코펜하겐의 배출량은 2005년부터 2024년까지 약 ${fmt(-chg(CPH))}% 줄었다.`],
+      ['비교 기간과 범위 점검','두 도시에서 배출량을 집계한 기간과 범위가 달라 순위를 매기기 어렵다.'],
+      ['판단에 사용한 지표 점검','배출 감소율만으로는 교통이나 난방 등 부문별 상황을 알기 어렵다.']
+    ])}
     ${sel?`<div class="msg ${sel==='그대로 수용'?'bad':'info'}">‘73% 감소’는 데이터와 맞다(${fmt(CPH.total[0]/10000)} → ${fmt(CPH.total.at(-1)/10000)}만 t, ${fmt(-chg(CPH),1)}% 감소). 그러나 스톡홀름은 ${STO.years[0]}–${STO.years.at(-1)}년 자료라 기간이 다르고, 두 도시의 산정 범위도 다르다. 그래서 “더 친환경적이다”라는 순위 판단은 이 자료만으로 확정하기 어렵다.${sel==='그대로 수용'?' AI의 수치가 맞아도 결론까지 맞는 것은 아니다.':''}</div>`:''}
     </section>`;
 
     const city = s.city || '코펜하겐'; const cd = city==='스톡홀름'?STO:CPH;
-    html += `<section class="step">${stepHead(5,'CREATE','NET ZERO CITY CASE CARD','문제 → 데이터 증거 → 정책 → 효과 → 한계. 마지막에 내 도시로 가져올 전략 1개를 고른다.')}
+    html += `<section class="step">${stepHead(5,'CREATE','넷제로 도시 사례 카드','도시의 자료를 보고 정책을 짐작한 뒤 공식 계획과 대조하세요. 우리 도시에 가져올 전략을 골라 까닭을 한 문장으로 써 보세요.')}
     <div class="field"><label>정리할 도시</label><div class="choices">${['스톡홀름','코펜하겐'].map(k=>`<button data-act="setv" data-k="l2.city" data-v="${k}" aria-pressed="${city===k}">${k}</button>`).join('')}</div></div>
-    <div class="field"><label>문제 <small>(이 도시에서 가장 큰 배출원은?)</small></label>${ta('l2.prob','',2)}</div>
-    <div class="field"><label>데이터 증거 <small>(체크)</small></label><div class="ev-list">${evOf(2).map(e=>`<label><input type="checkbox" data-evk="l2.use" value="${e.id}" ${(s.use||[]).includes(e.id)?'checked':''}>${esc(e.text)}</label>`).join('')}</div></div>
-    <div class="field"><label>내가 추론한 정책 <small>(데이터를 보고 짐작한 정책)</small></label>${ta('l2.policy','예) 석유 보일러를 지역난방으로 바꿨을 것이다.',2)}</div>
+    ${statement('l2.prob',city+'에서 배출 비중이 가장 큰 부문은 무엇인가요?',city==='스톡홀름'?['건물 난방·전기','교통']:['건물 난방·전기','교통','기타·순흡수 포함'])}
+    <div class="field"><label>근거로 쓸 자료를 하나 이상 고르세요.</label><div class="ev-list">${evOf(2).map(e=>`<label><input type="checkbox" data-evk="l2.use" value="${esc(e.id)}" ${(s.use||[]).includes(e.id)?'checked':''}>${esc(e.text)}</label>`).join('')}</div></div>
+    ${statement('l2.policy','이 도시는 어떤 정책으로 배출을 줄였을까요?',[
+      '난방 연료를 바꿨을 것이다.',
+      '자전거와 대중교통 이용을 늘렸을 것이다.',
+      '전기를 만드는 방식을 바꿨을 것이다.'
+    ])}
     <div class="row"><button class="btn" data-act="toggle" data-k="l2.reveal">${s.reveal?'공식 계획 닫기':'공식 계획과 대조하기'}</button></div>
     ${s.reveal?`<div class="msg info"><b>${city} 공식 자료</b><br>정책: ${esc(cd.policy)}<br>한계: ${esc(cd.limit)}<br>목표: ${esc(cd.target)}<br><a href="${esc(cd.source)}" target="_blank" rel="noopener">원문 보기</a></div>`:''}
-    <div class="field"><label>효과와 한계</label>${ta('l2.limit','',2)}</div>
-    <div class="field"><label>내 도시에 가져올 전략 1개와 데이터 근거</label>${ta('l2.take','예) 지역난방 전환 — 스톡홀름 난방 배출이 2000년 184.8만 t에서 2017년 74.2만 t로 줄었다.',2)}</div>
+    ${statement('l2.limit','정책의 효과를 해석할 때 무엇을 주의해야 할까요?',[
+      '배출량이 줄었지만 한 정책만의 효과는 알기 어렵다.',
+      '한 부문의 배출이 줄어도 다른 부문에는 배출이 남는다.',
+      '도시의 감축 목표와 실제로 줄인 양은 다를 수 있다.'
+    ])}
+    ${statement('l2.take','내 주장 · 우리 도시가 먼저 시도할 전략은 무엇인가요?',[
+      ['건물 난방 전환','기존 건물의 난방 방식을 바꾸자.'],
+      ['대중교통과 자전거 확대','버스와 자전거로 통학하기 편한 길을 만들자.'],
+      ['전력 공급 전환','도시에서 쓰는 전기 중 재생에너지 비중을 늘리자.']
+    ])}
+    ${shortReason('l2.takeReason','어떤 수치를 보고 이 전략을 골랐나요?')}
     <div class="row"><button class="btn primary" data-act="l2card">CASE CARD 저장</button></div>
-    ${S.out.l2?outCard('NET ZERO CITY CASE CARD',S.out.l2):''}
+    ${S.out.l2?outCard('넷제로 도시 사례 카드',S.out.l2):''}
     </section>`;
   }
   return html;
@@ -447,6 +576,28 @@ function l3dyn(){ const s=S.l3, E=energy(+s.p); const hrs = E.surplus.length ? `
   <p class="src"><span class="real">실제 자료</span> 소비: BDG2 비주거 건물(${esc(D.building_id)}) 2016-01-05 시간별 실측 전력 · <a href="https://github.com/buds-lab/building-data-genome-project-2" target="_blank" rel="noopener">원자료</a><br><span class="assume">교육용 가정</span> 발전: 06–18시 사인 곡선. 날씨·그늘·장비 손실·저장장치는 넣지 않았다. 이 건물은 제로에너지 주택이 아니다.</p>
 `; }
 function l3btn(){ const s=S.l3, E=energy(+s.p); return `<button class="btn primary" data-act="l3save1" ${E.bal<0?'disabled':''}>Energy Zero 결과 저장</button>${E.bal<0?'<span class="empty">하루 수지가 0 이상이 되도록 패널 용량을 조절한다.</span>':''}${evOf(3).some(e=>e.id==='l3a')?'<span class="msg ok">DATA PASSPORT에 저장됨</span>':''}`; }
+// 수업에서 계산한 태양광 모형과 추가 자료가 필요한 풍력 제안을 구분한다.
+const renewables={
+  '태양광 발전':[
+    '햇빛을 받아 전기를 만드는 패널을 지붕에 설치한다.',
+    '건물의 시간별 전력 소비량과 낮 동안의 가상 발전량을 비교했다.',
+    '지붕 면적과 그늘, 계절별 일사량을 조사한다. 밤에 필요한 전력도 확인한다.'
+  ],
+  '풍력 발전':[
+    '바람으로 발전기의 날개를 돌려 전기를 만든다.',
+    '도시의 전력 부문 배출량은 있지만 바람을 측정한 자료는 없다.',
+    '후보지의 시간대별 풍속과 풍향을 조사한다. 전기를 많이 쓰는 시간에 바람이 부는지도 살핀다.'
+  ]
+};
+function exploreEnergy(s){
+  const tech=s.explore||'태양광 발전', [how,known,check]=renewables[tech];
+  return `<div class="source-test">
+    <b>신재생에너지 기술 탐색</b>
+    <p>태양광과 풍력은 재생에너지를 이용해요. 1차시 자료에서 저탄소 에너지에 포함된 원자력은 재생에너지가 아니에요.</p>
+    <div class="choices" role="group" aria-label="살펴볼 발전 기술">${Object.keys(renewables).map(t=>`<button data-act="setv" data-k="l3.explore" data-v="${t}" aria-pressed="${tech===t}">${t} 살펴보기</button>`).join('')}</div>
+    <dl aria-live="polite"><dt>작동 원리</dt><dd>${how}</dd><dt>지금 가진 자료</dt><dd>${known}</dd><dt>추가 조사</dt><dd>${check}</dd></dl>
+  </div>`;
+}
 function L3(){
   const s=S.l3, E=energy(+s.p);
   let html = hero(3,'WHAT','Energy Zero이면 Carbon Zero일까?','에너지 제로 건물이 많이 모이면 탄소 제로 도시가 될까?',['DATA','INTERPRET','COMPARE','REASON','PLAN','AI CHECK']);
@@ -456,7 +607,11 @@ function L3(){
   ${coachOn()?'':guide('발전량이 소비량보다 큰 시간대를 찾고, 하루 전체 합계로 에너지 수지를 판단한다.')}
   <div class="row"><label class="inline">태양광 패널 최대 출력 <input type="range" min="0" max="80" step="5" value="${s.p}" data-range="l3.p" style="width:200px"> <b id="pval">${s.p} kW</b></label></div>
   <div id="l3dyn">${l3dyn()}</div>
-  <div class="field"><label>하루 수지를 0 이상으로 만든 패널 용량과, 그래도 남는 문제</label>${ta('l3.note','예) 50 kW에서 하루 발전이 소비보다 많아졌지만, 밤에는 ○ kWh를 전력망에서 받아야 한다.')}</div>
+  ${statement('l3.note','하루 발전량이 충분해도 무엇을 더 확인해야 할까요?',[
+    '발전이 부족한 시간에 받을 전력이 얼마나 되는지 확인한다.',
+    '낮에 남는 전력을 밤에 쓸 수 있는지 살핀다.',
+    '흐린 날에도 발전량이 충분한지 확인한다.'
+  ])}
   <div class="row" id="l3btn">${l3btn()}</div>
   </section>`;
 
@@ -471,10 +626,18 @@ function L3(){
     ${hbars(Object.keys(BASE).map(k=>({n:k,v0:BASE[k],v1:after[k],c:SEC_C[k]})), 400)}
     <div class="readout"><div class="stat"><div class="k">현재 합계</div><div class="v">${fmt(t0)} <small>천 tCO₂e/년</small></div></div><div class="stat warn"><div class="k">건물 Energy Zero 이후 남는 양</div><div class="v">${fmt(t1)} <small>천 tCO₂e/년 (${fmt(t1/t0*100)}%)</small></div></div></div>
     <p class="src"><span class="assume">교육용 가정</span> 가상 도시의 배출량이다. 건물 전력을 건물 태양광으로 충당해 전력 부문이 200 → 50으로 줄었다고 가정했다(회색 = 원래 값). 실제 도시 예측이 아니다.</p>
-    <div class="field"><label>탄소가 남은 이유</label>${ta('l3.why','예) 건물 난방에 쓰는 가스, 자동차 연료, 폐기물 처리는 건물 전력과 관계없이 탄소를 낸다.',2)}</div>
+    ${statement('l3.why','건물의 하루 전력 수지를 맞춰도 어떤 배출이 남나요?',[
+      '건물 난방에 쓰는 연료에서 배출이 생긴다.',
+      '자동차 연료를 태울 때도 배출이 생긴다.',
+      '폐기물을 처리하고 건축 재료를 만드는 과정에서도 배출이 생긴다.'
+    ])}
     <div class="field"><label>가장 먼저 줄일 부문</label><div class="choices">${Object.keys(BASE).map(k=>`<button data-act="setv" data-k="l3.first" data-v="${k}" aria-pressed="${s.first===k}">${k}</button>`).join('')}</div></div>
     ${s.first?coach('Carbon Design Coach',[`<b>${esc(s.first)}</b>를 골랐군요. 남은 배출 중 ${esc(s.first)}는 ${after[s.first]}로 ${fmt(after[s.first]/t1*100)}%를 차지해요. ${after[s.first]===Math.max(...Object.values(after))?'가장 큰 부문이에요.':'가장 큰 부문은 아니에요. 그래도 고른 이유가 있다면 데이터로 설명해 보세요.'}`]):''}
-    <div class="field"><label>그 부문을 고른 데이터 근거</label>${ta('l3.firstwhy','',2)}</div>
+    ${s.first?statement('l3.firstwhy','어떤 수치에 주목했나요?',[
+      ['남은 배출량',`${s.first} 부문에는 연간 ${after[s.first]}천 tCO₂e의 배출이 남는다.`],
+      ['전체에서 차지하는 비중',`남은 배출량 중 ${s.first} 부문은 ${fmt(after[s.first]/t1*100,1)}%를 차지한다.`],
+      ['건물 전력 전환 전후',`전환 전 ${s.first} 부문은 연간 ${BASE[s.first]}천 tCO₂e였고, 전환 후에는 ${after[s.first]}천 tCO₂e이다.`]
+    ]):''}
     <div class="row"><button class="btn primary" data-act="l3save2">Carbon Budget 판단 저장</button>${evOf(3).some(e=>e.id==='l3b')?'<span class="msg ok">DATA PASSPORT에 저장됨</span>':''}</div>
     </section>`;
   }
@@ -483,21 +646,40 @@ function L3(){
   if(!bDone) html += locked(3,'AI CHECK','AI 기술 추천을 선택적으로 받아들이기','2단계 판단을 저장하면 열린다.');
   else {
     const recs=[['wind','도시 외곽에 대형 풍력발전 단지를 지으세요.','풍력은 바람 조건 데이터가 있어야 판단할 수 있다. 오늘 본 자료에는 바람 자료가 없다. ‘거부’ 또는 ‘근거 추가 후 채택’이 타당하다.','그대로 채택'],['ins','건물 단열과 차양을 강화하세요.','건물 연료(난방)는 남은 배출 중 가장 큰 부문이다. 다만 단열 효과 수치는 이 자료에 없으니, 효과를 확인할 자료를 덧붙이면 더 좋다.','거부']];
-    html += `<section class="step">${stepHead(3,'AI CHECK','AI 리터러시 미션: AI 추천을 골라서 받아들인다','각 추천을 ‘채택 / 근거 추가 후 채택 / 거부’ 중 하나로 정하고 이유를 쓴다.')}
+    html += `<section class="step">${stepHead(3,'AI CHECK','AI가 추천한 기술을 채택할까요?','각 추천을 어떻게 받아들일지 정하고 그 이유를 고르거나 직접 써 보세요.')}
     ${recs.map(([k,t,fb,bad])=>`<div class="ai-card"><div class="lab">AI 추천</div>“${t}”
       <div class="choices">${['채택','근거 추가 후 채택','거부'].map(o=>`<button data-act="setv" data-k="l3.r_${k}" data-v="${o}" aria-pressed="${s['r_'+k]===o}">${o}</button>`).join('')}</div>
-      ${ta('l3.rw_'+k,'이유 (데이터로)',2)}
+      ${statement('l3.rw_'+k,'판단할 때 어떤 점을 고려했나요?',k==='wind'?[
+        '도시 외곽의 풍속과 풍향 자료가 없다.',
+        '발전량과 전력 수요를 시간대별로 비교해야 한다.',
+        '전력 부문에 아직 배출이 남아 있다.'
+      ]:[
+        '건물 연료 부문의 배출량이 가장 크다.',
+        '단열을 강화했을 때의 실제 감축량은 모른다.',
+        '건물마다 햇빛이 드는 방향과 난방 조건을 확인해야 한다.'
+      ])}
       ${s['r_'+k]?`<div class="msg ${(s['r_'+k]==='채택'&&k==='wind')||(s['r_'+k]==='거부'&&k==='ins')?'bad':'info'}">${fb}</div>`:''}</div>`).join('')}
     </section>`;
 
-    const TECH=['건물 단열·차양','태양광 발전','히트펌프·지역난방','대중교통·보행·자전거','전기버스','폐기물 감량·자원순환','저탄소 건축 재료','녹지·물순환'];
-    html += `<section class="step">${stepHead(4,'PLAN · CREATE','MY NET ZERO ECO-CITY PLAN','기술을 많이 넣는 것이 아니라, 데이터에 맞는 기술을 고른다.')}
-    <div class="field"><label>해결할 문제</label>${ta('l3.prob','',2)}</div>
-    <div class="field"><label>적용 기술 <small>(최대 3개)</small></label><div class="choices">${TECH.map(t=>`<button data-act="tech" data-v="${t}" aria-pressed="${(s.tech||[]).includes(t)}">${t}</button>`).join('')}</div></div>
-    <div class="field"><label>기술 선택의 데이터 근거</label>${ta('l3.techwhy','예) 남은 배출 중 건물 연료가 350으로 가장 커서 단열·히트펌프를 골랐다.',2)}</div>
-    <div class="field"><label>예상 한계</label>${ta('l3.lim','예) 태양광은 밤에 발전하지 못해 저장장치나 전력망이 필요하다.',2)}</div>
+    const TECH=['건물 단열·차양','태양광 발전','풍력 발전','히트펌프·지역난방','대중교통·보행·자전거','전기버스','폐기물 감량·자원순환','저탄소 건축 재료','녹지·물순환'];
+    html += `<section class="step">${stepHead(4,'PLAN · CREATE','넷제로 도시 계획','우리 도시에서 먼저 해결할 문제를 정하세요. 기술을 고르고 자료를 근거로 까닭을 한 문장으로 적어 보세요.')}
+    ${statement('l3.prob','내 주장 · 무엇을 먼저 바꿔야 할까요?',[
+      ['건물 난방','건물에서 난방에 쓰는 연료를 줄이자.'],
+      ['교통수단','자가용 대신 대중교통이나 자전거로 이동하기 쉽게 만들자.'],
+      ['전력 공급','전력 수요에 맞춰 재생에너지를 활용하자.']
+    ])}
+    ${exploreEnergy(s)}
+    <div class="field"><label>계획에 넣을 기술 <small>1~3개 선택</small></label><div class="choices">${TECH.map(t=>`<button data-act="tech" data-v="${t}" aria-pressed="${(s.tech||[]).includes(t)}">${t}</button>`).join('')}</div></div>
+    ${(s.tech||[]).includes('풍력 발전')?'<p class="src">풍력은 후보지의 바람을 더 조사해야 해요. 4차시 모형에서는 풍력의 감축량을 계산하지 않아요.</p>':''}
+    <div class="field"><label>내가 저장한 근거</label>${evOf(3).map(e=>`<p class="src">${esc(e.text)}</p>`).join('')}</div>
+    ${shortReason('l3.techwhy','어떤 수치를 보고 이 기술이 필요하다고 생각했나요?')}
+    ${statement('l3.lim','실제로 적용하기 전에 무엇을 확인해야 할까요?',[
+      '시간에 따라 달라지는 햇빛과 전력 수요를 비교한다.',
+      '후보지의 바람을 측정해 예상 발전량을 확인한다.',
+      '선택한 기술의 비용과 실제 감축 효과를 조사한다.'
+    ])}
     <div class="row"><button class="btn primary" data-act="l3plan">PLAN 저장</button></div>
-    ${S.out.l3?outCard('MY NET ZERO ECO-CITY PLAN',S.out.l3):''}
+    ${S.out.l3?outCard('넷제로 도시 계획',S.out.l3):''}
     </section>`;
   }
   return html;
@@ -611,17 +793,32 @@ const ACT = {
   setv(b){ const k=b.dataset.k, v=b.dataset.v, old=get(k); set(k,v); log(S.tab,'choose',{k,v,old}); if(k==='l1.keep'&&v==='수정') log(1,'revise',{}); if(k==='l2.same'&&v==='판단이 바뀌었다') log(2,'revise',{}); },
   toggle(b){ set(b.dataset.k, !get(b.dataset.k)); },
   l1pick(b){ S.l1.pick=b.dataset.v; log(1,'select-data',b.dataset.v); },
-  l1save1(){ const s=S.l1; if(!need((s.notice||'').trim().length>5,'눈에 띄는 변화를 먼저 써야 한다.')) return; addEv('l1a',1,`${CN[s.c]} CO₂ 배출량 ${s.y1}년 ${fmt(co2(s.c,s.y1),1)} → ${s.y2}년 ${fmt(co2(s.c,s.y2),1)} 백만 t (${fmt(co2(s.c,s.y2)/co2(s.c,s.y1),2)}배)`); log(1,'initial',s.notice); },
-  l1save2(){ const s=S.l1, m=mix(s.c,s.y3), m0=D[s.c].mix[0]; if(!need((s.compare||'').trim().length>5,'비교해서 알게 된 점을 먼저 써야 한다.')) return; addEv('l1b',1,`${CN[s.c]} 1차에너지 중 저탄소 비율 ${m0[0]}년 ${fmt(m0[2],1)}% → ${m[0]}년 ${fmt(m[2],1)}%, 화석연료 ${fmt(m0[1],1)}% → ${fmt(m[1],1)}%`); log(1,'compare',s.compare); },
-  l1cer(){ const s=S.l1, use=(s.use||[]); if(!need(use.length>=2,'Evidence에 데이터 근거를 2개 이상 체크해야 한다.')) return; if(!need((s.claim||'').trim()&&(s.reason||'').trim(),'Claim과 Reasoning을 모두 써야 한다.')) return;
+  l1save1(){ const s=S.l1; if(!need(+s.y1!==+s.y2,'서로 다른 두 해를 골라 주세요.'))return; if(!need((s.notice||'').trim(),'눈에 띄는 변화를 고르거나 직접 써 주세요.')) return; addEv('l1a',1,`${CN[s.c]} CO₂ 배출량 ${s.y1}년 ${fmt(co2(s.c,s.y1),1)} → ${s.y2}년 ${fmt(co2(s.c,s.y2),1)} 백만 tCO₂ (${fmt(co2(s.c,s.y2)/co2(s.c,s.y1),2)}배)`); log(1,'initial',s.notice); },
+  l1save2(){ const s=S.l1, m0=D[s.c].mix[0], m=+s.y3>m0[0]?mix(s.c,s.y3):D[s.c].mix.at(-1); if(!need((s.compare||'').trim(),'비교해서 알게 된 점을 고르거나 직접 써 주세요.')) return; addEv('l1b',1,`${CN[s.c]} 1차에너지 중 저탄소 비율 ${m0[0]}년 ${fmt(m0[2],1)}% → ${m[0]}년 ${fmt(m[2],1)}%, 화석연료 ${fmt(m0[1],1)}% → ${fmt(m[1],1)}%`); log(1,'compare',s.compare); },
+  l1cer(){ const s=S.l1, use=evOf(1).filter(e=>(s.use||[]).includes(e.id)).map(e=>e.id); if(!need(use.length>=2,'근거로 쓸 두 자료를 표시해 주세요.')) return; if(!need((s.claim||'').trim()&&(s.reason||'').trim(),'주장을 선택하거나 직접 쓰고, 그 까닭을 한 문장으로 적어 주세요.')) return;
     S.out.l1={'Claim':s.claim,'Evidence':use.map(id=>S.ev.find(e=>e.id===id)?.text).filter(Boolean).join('\n'),'Reasoning':s.reason,'처음 설명':s.notice||'','유지/수정':`${s.keep||'—'} · ${s.revise||''}`}; log(1,'output','CER'); },
   l2save1(){ const s=S.l2; if(!need(s.first&&s.var,'도시와 변수를 먼저 골라야 한다.')) return; addEv('l2a',2,`총배출량: 스톡홀름 ${STO.years[0]}→${STO.years.at(-1)} ${fmt(pct(STO.total[0],STO.total.at(-1)),1)}%, 코펜하겐 ${CPH.years[0]}→${CPH.years.at(-1)} ${fmt(pct(CPH.total[0],CPH.total.at(-1)),1)}% (첫 판단: ${s.first}, 변수: ${s.var})`); log(2,'initial',{first:s.first,var:s.var,why:s.why1}); },
-  l2save2(){ const s=S.l2; if(!need((s.compare||'').trim().length>5,'알게 된 점을 먼저 써야 한다.')) return; addEv('l2b',2,`부문 구성: 스톡홀름(2017) 교통 47%·건물 난방·전기 53% / 코펜하겐(2024) 교통 41%·건물 난방·전기 45%, 친환경 통행 71%`); log(2,'compare',s.compare); },
-  l2card(){ const s=S.l2; if(!need((s.take||'').trim(),'내 도시에 가져올 전략을 써야 한다.')) return; S.out.l2={'도시':s.city||'코펜하겐','문제':s.prob||'','데이터 증거':(s.use||[]).map(id=>S.ev.find(e=>e.id===id)?.text).filter(Boolean).join('\n'),'추론한 정책':s.policy||'','효과와 한계':s.limit||'','첫 판단 → 재판단':`${s.first||'—'} → ${s.same||'—'} (${s.why2||''})`,'AI 판단 검증':`${s.ai||'—'} · ${s.aiwhy||''}`,'가져올 전략':s.take}; log(2,'output','CASE'); },
+  l2save2(){ const s=S.l2; if(!need((s.compare||'').trim(),'주목한 점을 고르거나 직접 적어 주세요.')) return; addEv('l2b',2,`부문 구성: 스톡홀름(2017) 교통 47%·건물 난방·전기 53% / 코펜하겐(2024) 교통 41%·건물 난방·전기 45%, 친환경 통행 71%`); log(2,'compare',s.compare); },
+  l2card(){
+    const s=S.l2, evidence=evOf(2).filter(e=>(s.use||[]).includes(e.id));
+    const previous=S.out.l2?.['가져올 전략'];
+    if(!need((s.take||'').trim(),'우리 도시에 적용할 전략을 고르거나 직접 써 주세요.'))return;
+    if(!need(evidence.length,'전략을 뒷받침할 근거를 하나 이상 골라 주세요.'))return;
+    if(!need((s.takeReason||'').trim()||previous===s.take,'근거와 전략을 연결해 까닭을 한 문장으로 적어 주세요.'))return;
+    S.out.l2={'도시':s.city||'코펜하겐','문제':s.prob||'','데이터 증거':evidence.map(e=>e.text).join('\n'),'추론한 정책':s.policy||'','효과와 한계':s.limit||'','첫 판단 → 재판단':`${s.first||'—'} → ${s.same||'—'} (${s.why2||''})`,'AI 판단 검증':`${s.ai||'—'} · ${s.aiwhy||''}`,'가져올 전략':[s.take,s.takeReason].filter(Boolean).join(' · ')};
+    log(2,'output','CASE');
+  },
   l3save1(){ const s=S.l3, E=energy(+s.p); addEv('l3a',3,`건물 하루 소비 ${fmt(E.tc)} kWh, 태양광 ${s.p} kW일 때 발전 ${fmt(E.tg)} kWh (수지 ${E.bal>=0?'+':''}${fmt(E.bal)}), 그래도 전력망에서 ${fmt(E.night)} kWh 필요`); log(3,'energy-zero',{p:s.p,note:s.note}); },
   l3save2(){ const s=S.l3; if(!need(s.first,'가장 먼저 줄일 부문을 골라야 한다.')) return; addEv('l3b',3,`가상 도시 Carbon Budget 1000 → 건물 Energy Zero 후 850 (85% 남음). 먼저 줄일 부문: ${s.first}`); log(3,'carbon-budget',{first:s.first,why:s.why}); },
   tech(b){ const t=S.l3.tech||[], v=b.dataset.v; S.l3.tech = t.includes(v)? t.filter(x=>x!==v) : (t.length<3? [...t,v] : (flash('기술은 최대 3개까지 고른다.'), t)); },
-  l3plan(){ const s=S.l3; if(!need((s.tech||[]).length,'적용 기술을 1개 이상 골라야 한다.')) return; S.out.l3={'해결할 문제':s.prob||'','기준 Carbon Budget':'가상 도시 1000 천 tCO₂e/년 (건물 Energy Zero 후 850)','가장 먼저 줄일 부문':s.first||'','적용 기술':(s.tech||[]).join(', '),'데이터 근거':s.techwhy||'','예상 한계':s.lim||'','AI 추천 판단':`풍력: ${s.r_wind||'—'} / 단열: ${s.r_ins||'—'}`}; log(3,'output','PLAN'); },
+  l3plan(){
+    const s=S.l3;
+    if(!need((s.prob||'').trim(),'먼저 해결할 문제를 고르거나 직접 적어 주세요.'))return;
+    if(!need((s.tech||[]).length,'적용할 기술을 하나 이상 골라 주세요.'))return;
+    if(!need((s.techwhy||'').trim(),'자료를 근거로 이 기술을 고른 까닭을 적어 주세요.'))return;
+    S.out.l3={'해결할 문제':s.prob,'기준 Carbon Budget':'가상 도시 1000 천 tCO₂e/년 (건물 Energy Zero 후 850)','가장 먼저 줄일 부문':s.first||'','적용 기술':s.tech.join(', '),'데이터 근거':s.techwhy,'예상 한계':s.lim||'','AI 추천 판단':`풍력: ${s.r_wind||'—'} / 단열: ${s.r_ins||'—'}`};
+    log(3,'output','PLAN');
+  },
   pol(b){ const v=b.dataset.v, p=S.l4.pol; S.l4.pol = p.includes(v)? p.filter(x=>x!==v) : (p.length<3? [...p,v] : (flash('정책은 최대 3개까지 고른다.'), p)); log(4,'policy',S.l4.pol); },
   prefill(){ const f=S.l4.pf, l3=S.l3, R=sim(); const fill=(k,v)=>{ if(!(f[k]||'').trim() && v) f[k]=v; };
     fill('problem', l3.prob); fill('data', S.ev.find(e=>e.id==='l3b')?.text || S.ev[0]?.text); fill('goal', S.l4.pol.length?`정책 ${S.l4.pol.length}개로 배출 ${fmt(R.red,1)}% 감축`:'');
@@ -633,7 +830,7 @@ const ACT = {
   copyAll(){ copy(allText(), $('#ppMsg')); },
   copyJson(){ copy(JSON.stringify(S,null,1), $('#ppMsg')); },
   dl(){ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})); a.download='netzero-passport.json'; a.click(); $('#ppMsg').textContent='내려받기를 시도했다. 안 되면 JSON 복사를 쓴다.'; }catch(e){ $('#ppMsg').textContent='내려받기가 막혀 있다. JSON 복사를 쓴다.'; } },
-  reset(){ confirmBox('이 기기에 저장된 모든 탐구 기록을 지운다.', ()=>{ const m=S.mode; S=fresh(); S.mode=m; save(); render(); }); return 'skip'; }
+  reset(){ confirmBox('이 기기에 저장된 모든 탐구 기록을 지운다.', ()=>{ const m=S.mode; drafts.clear(); writing.clear(); S=fresh(); S.mode=m; save(); render(); }); return 'skip'; }
 };
 
 /* ---------- render ---------- */
@@ -665,7 +862,7 @@ function render(keepScroll){
 }
 document.addEventListener('click', e=>{
   const t=e.target.closest('[data-tab]'); if(t){ S.tab=t.dataset.tab; save(); render(); window.scrollTo(0,0); return; }
-  const sg=e.target.closest('[data-seg] button'); if(sg){ set(sg.parentElement.dataset.seg, sg.dataset.v); render(true); return; }
+  const sg=e.target.closest('[data-seg] button'); if(sg){ if(sg.parentElement.dataset.seg==='l1.c'&&sg.dataset.v!==S.l1.c)resetObservation(); set(sg.parentElement.dataset.seg, sg.dataset.v); render(true); return; }
   const a=e.target.closest('[data-act]'); if(a){ const r=ACT[a.dataset.act](a); save(); if(r!=='skip') render(true); }
 });
 document.addEventListener('input', e=>{
@@ -673,6 +870,8 @@ document.addEventListener('input', e=>{
   const rg=e.target.dataset.range; if(rg){ set(rg, +e.target.value); $('#pval').textContent=e.target.value+' kW'; $('#l3dyn').innerHTML=l3dyn(); $('#l3btn').innerHTML=l3btn(); }
 });
 document.addEventListener('change', e=>{
+  if(e.target.dataset.answer){ changeStatement(e.target); return; }
+  if(['l1.y1','l1.y2'].includes(e.target.dataset.sel)) resetObservation();
   const sl=e.target.dataset.sel; if(sl){ set(sl, isNaN(+e.target.value)||e.target.value===''?e.target.value:+e.target.value); render(true); return; }
   const ek=e.target.dataset.evk; if(ek){ const cur=new Set(get(ek)||[]); e.target.checked?cur.add(e.target.value):cur.delete(e.target.value); set(ek,[...cur]); return; }
   const rd=e.target.dataset.rad; if(rd){ set(rd, e.target.value); }

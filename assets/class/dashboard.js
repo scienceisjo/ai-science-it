@@ -751,13 +751,13 @@
     box.innerHTML = '<div class="head"><h2>' + esc(q.lesson + '-' + (q.step + 1) + ' ' + q.stepName + ' · ' + q.label) + '</h2>'
       + '<span>쓴 학생 ' + written.length + ' / ' + rows.length + '</span>'
       + '<span class="seg">' + [['all', '모두'], ['written', '쓴 학생'], ['blank', '빈칸']].map(([k, t]) => '<button type="button" data-f="' + k + '" aria-pressed="' + (ansFilter === k) + '">' + t + '</button>').join('') + '</span>'
-      + '<button type="button" id="a-ai"' + (answersCache.ai && answersCache.ai.busy ? ' disabled' : '') + ' title="학생이 직접 쓴 글만 이름 없이 번호로 보내 비슷한 생각끼리 묶습니다">AI로 답 묶어 보기</button>'
+      + '<button type="button" id="a-ai"' + (answersCache.ai && answersCache.ai.busy ? ' disabled' : '') + ' title="선택형과 서술형 답안을 이름 대신 번호와 함께 보내 비슷한 생각끼리 묶습니다">AI로 답 묶어 보기</button>'
       + '<button type="button" id="a-reload">새로 불러오기</button></div>'
       + aiPanelHTML(answersCache.ai, rows)
       + (shown.length ? shown.map(r => {
         const t = own(r), ev = P.evidenceCount(r.value), idx = rows.indexOf(r);
         return '<div class="arow"><span class="who">' + (hideNames ? '학생 ' + (idx + 1) : esc(r.student_no) + '<small>' + esc(r.name) + '</small>') + '</span>'
-          + '<span class="text' + (t ? '' : ' blank') + '">' + (t ? esc(t) : ev ? '(직접 쓴 글 없음)' : '(아직 쓰지 않음)') + (ev ? '<span class="ev">가져온 근거 ' + ev + '개는 빼고 보여요</span>' : '') + '</span>'
+          + '<span class="text' + (t ? '' : ' blank') + '">' + (t ? esc(t) : ev ? '(근거 외 답안 없음)' : '(아직 쓰지 않음)') + (ev ? '<span class="ev">가져온 근거 ' + ev + '개는 빼고 보여요</span>' : '') + '</span>'
           + (t ? '<button type="button" data-show="' + idx + '" title="이름을 가리고 학생 화면에 띄웁니다">학생 화면에 띄우기</button>' : '<span></span>') + '</div>';
       }).join('') : '<div class="empty" style="margin:12px">해당하는 학생이 없어요.</div>');
     $$('[data-f]', box).forEach(b => b.onclick = () => { ansFilter = b.dataset.f; drawAnswers(); });
@@ -797,7 +797,7 @@
     const first = P.rubric[0], last = P.rubric[P.rubric.length - 1];
     box.innerHTML = '<div class="score-tools"><span>루브릭 ' + esc((first.no || first.id) + '~' + (last.no || last.id)) + ' · ' + P.total + '점. 칸을 고르면 바로 저장되고, 「근거」를 누르면 학생 답과 단계 기준을 함께 봅니다.</span><span class="grow"></span>'
       + '<label class="switch"><select id="sc-ai-el" aria-label="AI 제안을 받을 요소">' + P.rubric.map(r => '<option value="' + r.id + '">' + esc((r.no || r.id) + ' ' + r.name) + '</option>').join('') + '</select></label>'
-      + '<button type="button" id="sc-ai"' + (aiBusy ? ' disabled' : '') + ' title="학생이 직접 쓴 글만 이름 없이 번호로 보내 단계 제안을 받습니다. 점수는 바뀌지 않아요.">' + (aiBusy ? 'AI 가 읽는 중…' : 'AI 채점 제안 받기') + '</button>'
+      + '<button type="button" id="sc-ai"' + (aiBusy ? ' disabled' : '') + ' title="선택형과 서술형 답안을 이름 대신 번호와 함께 보내 단계 제안을 받습니다. 점수는 바뀌지 않아요.">' + (aiBusy ? 'AI 가 읽는 중…' : 'AI 채점 제안 받기') + '</button>'
       + '<button type="button" id="sc-reload">새로 불러오기</button><button type="button" id="sc-csv">채점표 내려받기(CSV)</button></div>'
       + '<div class="score-wrap"><table class="scores"><thead><tr><th class="l">학번</th><th class="l">이름</th>'
       + P.rubric.map(r => '<th title="' + esc(r.area) + '">' + r.no + ' ' + esc(r.name) + '<small>' + r.points.A + '점</small></th>').join('')
@@ -1167,7 +1167,7 @@
     }).join('');
     sections.push('<section class="cls"><h3>채점 분포</h3><div class="legend">' + LEVELS.map(L => '<span><i style="background:' + ORD[L] + '"></i>' + LV(L) + '</span>').join('') + '<span><i style="background:#c3d0d0"></i>미확인</span><span><i style="background:#e7eded;border:1px solid var(--line2)"></i>아직 안 정함</span></div>' + rub + '</section>');
     // 내보내기
-    sections.push('<section class="cls"><h3>연구용 내보내기</h3><p class="muted">연구회와 나눌 때는 가명(S01, S02…)으로 내보내세요. 학생이 글 안에 직접 쓴 이름은 지워지지 않아요.</p><div class="row-tools"><label class="switch"><input type="checkbox" id="ex-pseudo"' + (pseudo ? ' checked' : '') + '> 가명으로(학번·이름 빼기)</label><button type="button" id="ex-csv">학생별 지표 내려받기(CSV)</button><button type="button" id="ex-json">기록 전체 내려받기(JSON)</button><button type="button" id="cls-reload">새로 불러오기</button></div></section>');
+    sections.push('<section class="cls"><h3>연구용 내보내기</h3><p class="muted">학생별 지표(CSV)에는 요약 수치와 일부 선택 답안이 담겨요. 선택한 문장과 직접 쓴 이유를 모두 보려면 기록 전체(JSON)를 받으세요. 연구회와 나눌 때는 가명(S01, S02…)으로 내보내세요. 학생이 글 안에 직접 쓴 이름은 지워지지 않아요.</p><div class="row-tools"><label class="switch"><input type="checkbox" id="ex-pseudo"' + (pseudo ? ' checked' : '') + '> 가명으로(학번·이름 빼기)</label><button type="button" id="ex-csv">학생별 지표 내려받기(CSV)</button><button type="button" id="ex-json">기록 전체 내려받기(JSON)</button><button type="button" id="cls-reload">새로 불러오기</button></div></section>');
     box.innerHTML = sections.join('');
     $('#ex-pseudo').onchange = e => { pseudo = e.target.checked; };
     $('#ex-csv').onclick = exportResearchCSV;

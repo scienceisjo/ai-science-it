@@ -18,7 +18,7 @@
     l2problem: '문제 · 선택한 도시의 우선 과제', l2evidence: '증거 · 서로 다른 자료 2종 이상', l2policy: '적용 기술·정책',
     l2transfer: '우리 도시에 가져올 전략 1개와 이유', l3prediction: '어떤 기술이 소비량과 발전량 중 무엇을 바꿀까요?',
     l3balancePrediction: '에너지 수지 실험 전 예상', l3balance: '하루 에너지 수지 해석', l3passivePrediction: '효율 실험 전 예상',
-    l3passive: '효율 조건의 효과와 검증', l3trialReason: '통제 실험 비교와 해석', l3carbon: '에너지 수지가 0이어도 탄소배출이 남는 이유',
+    l3passive: '효율 조건의 효과와 검증', l3trialReason: '통제 실험 비교와 해석', l3carbon: '에너지 수지가 0이어도 탄소 배출이 남는 이유',
     l3decision: 'AI 추천을 그렇게 판단한 이유', planProblem: '해결할 문제와 핵심 데이터', planEnergy: '에너지 생산·공급 계획',
     planBuilding: '에너지 효율·건축 계획', planTransport: '교통 계획', planWaste: '폐기물·자원순환 계획', planGreen: '녹지·흡수 계획',
     planConditions: '기술 선택의 근거·필요 조건·예상 한계', l4priority: '최종 도시에서 우선할 문제와 근거',
@@ -174,7 +174,7 @@
     changeStat: window.NZSimple ? { label: '처음 설명·판단을 고친 학생', sub: '1차시 설명 수정 또는 2차시 판단 변경', keys: ['l1_keep', 'l2_same'], test: a => a.l1_keep === '수정' || a.l2_same === '판단이 바뀌었다' } : null,
     columns: [
       { id: 'time', label: '학습 시간', unit: '분', get: minutes, title: '화면이 보이고 조작이 있던 시간(선생님이 멈춘 시간 빼고)' },
-      { id: 'chars', label: '직접 쓴 글자', get: r => r.chars, title: '가져온 근거 덩어리를 뺀 학생 글자 수' },
+      { id: 'chars', label: '답안 글자 수', get: r => r.chars, title: '선택한 문장과 직접 쓴 답을 함께 세며, 자료에서 가져온 근거 블록은 제외합니다.' },
       { id: 'revisions', label: '답 고친 횟수', get: r => r.revisions, title: '이미 쓴 답을 다시 고친 횟수' },
       { id: 'evidenceReal', label: '실제 수치 근거', get: r => r.evidenceReal, title: '담은 근거 가운데 실제 자료' },
       { id: 'inserted', label: '근거 가져오기', get: r => r.inserted, title: '담은 수치를 답 칸에 가져온 횟수' },
@@ -204,7 +204,7 @@
         research: { v: 1, active, steps: done, chars: 60 + (i * 47) % 400, revisions: i % 4, revisedKeys: i % 3, first: { l1initial: initial },
           evidence: 1 + i % 4, evidenceReal: i % 4, inserted: i % 3, textbookOpen: i % 5, textbookSec: (i % 5) * 40, help: (i * 3) % 7, recall: i % 2, ai: 0, trials: i % 3 } };
     },
-    // 화면에 띄울 학생 답: 가져온 근거 덩어리를 빼고 학생이 직접 쓴 글만
+    // 화면에 띄울 학생 답: 가져온 근거 블록을 제외한 선택형 및 서술형 답안
     ownText(v) {
       if (v == null) return '';
       if (typeof v !== 'string') return typeof v === 'object' ? JSON.stringify(v) : String(v);

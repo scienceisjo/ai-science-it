@@ -291,6 +291,9 @@ const ArchiveGarden = (() => {
       stations.get(city)?.forEach((light,i)=>light.visible=p.flags[i]);
       refreshIn=.22;
     }
+    if (archiveRoom?.visible && archiveRefs?.animate && !g) {
+      archiveRefs.animate(blocked?0:dt,w,motion.matches);
+    }
     if(!outside.visible)return;
     const step=blocked||motion.matches?0:dt;
     plot.elapsed+=step;
