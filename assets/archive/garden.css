@@ -1,0 +1,107 @@
+/* 1차시 지도 및 앞마당에서만 표시 */
+.archive-hud {
+  position:absolute;top:90px;right:72px;z-index:6;
+  border-radius:15px;background:#fffdf6f7;color:#173e35;
+  box-shadow:0 4px 22px #112c2530,0 1px 0 #fff9 inset;
+  font-size:13px;font-variant-numeric:tabular-nums;pointer-events:auto;
+}
+.archive-hud[hidden],#archive-details[hidden],.garden-controls,
+.opening-active:not(.tree-view) .archive-hud,.activity-open .archive-hud,
+.tree-view .opening-bar,.tree-view .opening-progress,.tree-view #opening-prev,
+.tree-view #opening-skip,.tree-view .archive-actions {display:none}
+.archive-hud button,.garden-controls button {
+  min-height:33px;min-width:0;border:0;border-radius:8px;background:#e8f0e8;
+  padding:6px 10px;font-size:12px;font-weight:700;color:#174b3e;cursor:pointer;
+}
+.archive-hud button:hover,.garden-controls button:hover {background:#d3e6d7}
+.archive-hud button:focus-visible,.garden-controls button:focus-visible {outline:3px solid #dc9218;outline-offset:2px}
+.archive-hud .archive-top {
+  display:flex;width:100%;justify-content:flex-start;gap:6px;
+  align-items:center;min-height:40px;padding:8px 13px;color:inherit;background:transparent;
+  font-size:13px;border-radius:15px;letter-spacing:-.025em;
+}
+.archive-title small {font-size:11px;color:#506a59}
+.archive-top time {margin-left:auto}
+.archive-top i {width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.6px 1.6px 0;margin:-3px 1px 0 2px}
+.archive-top[aria-expanded=true] i {transform:rotate(225deg);margin-top:3px}
+.archive-top[aria-expanded=false] .archive-title,.archive-top[aria-expanded=true] .archive-short {display:none}
+.archive-short {padding-left:6px;border-left:1px solid #bdcec2;color:#137451}
+#archive-details {width:198px;padding:0 13px 12px}
+#archive-details dl {display:grid;grid-template-columns:auto 1fr;margin:0;gap:4px 0;line-height:1.35}
+#archive-details dt {color:#426254;font-weight:500}
+#archive-details dd {margin:0;text-align:right;font-weight:650}
+.archive-growth {display:flex;justify-content:space-between;gap:6px;margin-top:9px;padding-top:8px;color:#146647;border-top:1px solid #cfe0d6}
+.archive-pips {display:flex;gap:4px;margin-top:7px}
+.archive-pips i {flex:1;height:5px;background:#dce7dc;border-radius:3px}
+.archive-pips i.lit {background:#258760}
+.archive-actions {display:flex;gap:5px;margin-top:11px}
+.archive-actions button,.garden-controls button {flex:1;white-space:nowrap}
+.archive-actions [data-focus],.garden-controls [aria-pressed=true],.garden-controls [aria-pressed=true]:hover {background:#16483e;color:#fff}
+.archive-actions [data-focus]:hover {background:#246556}
+.tree-view .archive-hud {z-index:32;top:20px;right:20px}
+.tree-view .garden-controls {
+  position:absolute;z-index:2;pointer-events:auto;display:flex;flex-direction:column;gap:5px;
+  top:20px;left:20px;background:#fffdf6f7;border-radius:14px;padding:7px;
+  box-shadow:0 4px 20px #102b2426;
+}
+.garden-controls>div {display:flex;gap:4px}
+.garden-controls [data-demo] {padding:5px;min-width:30px}
+.garden-controls [data-demo="-1"] {min-width:57px}
+.tree-view .opening-card {
+  width:min(750px,calc(100% - 40px));left:50%;bottom:20px;transform:translateX(-50%);
+  padding:14px 20px;border:none;background:#fffdf6fa;color:#183f36;border-radius:16px;
+  display:grid;grid-template-columns:1fr auto;gap:3px 18px;align-items:center;
+  box-shadow:0 6px 24px #142b2436;
+}
+.tree-view .opening-kicker {margin:0;color:#28684f;font-size:12px;white-space:pre-wrap}
+.tree-view .opening-card strong {font-size:20px;margin:0}
+.tree-view .opening-card p {font-size:14px;color:#34564c;line-height:1.5;margin:0}
+.tree-view .opening-row {grid-area:1 / 2 / 4 / 3}
+.tree-view #opening-next {background:#16483e;border:0;border-radius:9px}
+/* 미리보기 차시 선택기가 왼쪽 조작 버튼을 미니맵 아래로 밀어내지 않게 한다. */
+@media (min-width:701px) and (min-height:721px) {
+  .rpg.map-preview .world:has(.archive-hud:not([hidden])) #map-preview-nav {
+    position:fixed;left:50%;top:89px;transform:translateX(-50%);width:210px;
+    padding:0!important;margin:0!important;border:0!important;text-align:center;
+  }
+  .rpg.map-preview .world:has(.archive-hud:not([hidden])) #map-preview-nav label {display:none}
+  .rpg.map-preview .world:has(.archive-hud:not([hidden])) #map-preview-nav a {
+    padding:4px 8px;border-radius:6px;background:#15372be3;
+  }
+}
+@media (min-width:701px) and (max-height:720px) {.archive-hud {top:74px}}
+@media (max-width:700px) {
+  .archive-hud {top:75px;right:56px}
+  body:not(.tree-view) .archive-hud:has([aria-expanded=true]) {top:125px;background:#fffdf6}
+  body:not(.tree-view) .world:has(.archive-hud:not([hidden]) .archive-top[aria-expanded=true]) .quest-hud {visibility:hidden}
+  .archive-hud .archive-top {min-height:36px;font-size:12px;padding:7px 9px;gap:5px}
+  .tree-view .archive-hud {top:10px;right:10px}
+  .tree-view .garden-controls {left:10px;top:10px;padding:5px;gap:4px}
+  .garden-controls button {min-height:33px;padding:5px 8px}
+  .tree-view .opening-card {width:calc(100% - 22px);bottom:12px;display:flex;flex-direction:column;gap:5px;align-items:stretch;padding:12px 14px}
+  .tree-view .opening-card p {font-size:13px;margin:0 0 4px}
+  .tree-view .opening-card strong {font-size:18px}
+}
+@media (max-width:425px) {
+  .tree-view .garden-controls {background:none;box-shadow:none;padding:0}
+  .garden-controls>div {width:max-content;padding:4px;border-radius:11px;background:#fffdf6f7}
+  .garden-controls button {padding:4px 6px;min-width:39px}
+  .tree-view .archive-hud:has([aria-expanded=true]) {top:98px}
+}
+@media (min-width:701px) and (max-width:880px) and (min-height:721px) {
+  .rpg.map-preview .world:has(.archive-hud:not([hidden])) #map-preview-nav {
+    left:45%;width:155px;
+  }
+}
+@media (max-width:358px) {
+  .rpg .world:has(.archive-hud:not([hidden])) .world-heading h2 {font-size:15px}
+  .archive-hud .archive-top[aria-expanded=false] svg {display:none}
+  .archive-hud .archive-top[aria-expanded=false] {padding:6px}
+}
+@media (max-height:540px) {
+  .tree-view .garden-controls {left:8px;top:8px}
+  .tree-view .archive-hud {top:8px;right:8px}
+  .tree-view .opening-card {width:calc(100% - 18px);bottom:7px;display:grid;padding:8px 13px;gap:1px 12px}
+  .tree-view .opening-card p {font-size:12px;margin:0}
+  .tree-view .opening-card strong {font-size:16px}
+}
