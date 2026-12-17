@@ -174,6 +174,10 @@ body.embed .step:first-child{margin-top:0}
 @container (max-width:515px){.chart .plot-wide{display:none}.chart .plot-narrow{display:block}}
 @media(max-width:540px){.chart .plot-wide{display:none}.chart .plot-narrow{display:block}}
 </style>
+<link rel="stylesheet" href="solar-viz.css">
+<link rel="stylesheet" href="carbon-viz.css">
+<script src="carbon-viz.js"></script>
+<script src="solar-viz.js"></script>
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -288,7 +292,7 @@ function lineChart(options){
     ${linePlot(options)}${linePlot({...options,w:350,h:250,compact:true})}
     <div class="legend">${series.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.name)}</span>`).join('')}</div>`;
 }
-function linePlot({compact=false,series, xMin, xMax, yMax, yLabel, xStep, marks=[], xFmt=(x)=>x, w=720, h=300, dots=false, vbands=[]}){
+function linePlot({compact=false,scan=false,series, xMin, xMax, yMax, yLabel, xStep, marks=[], xFmt=(x)=>x, w=720, h=300, dots=false, vbands=[]}){
   const L=compact?52:56, R=22, T=marks.length?34:16, B=34, W=w-L-R, H=h-T-B;
   const ym = yMax ?? niceMax(Math.max(...series.flatMap(s=>s.pts.map(p=>p[1])))*1.05);
   const X = x => L + (x-xMin)/(xMax-xMin)*W, Y = y => T + H - y/ym*H;
@@ -311,6 +315,7 @@ function linePlot({compact=false,series, xMin, xMax, yMax, yLabel, xStep, marks=
     if(dots||s.dots) s.pts.forEach(p=>{ g+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="#fff" stroke="${s.c}" stroke-width="2.2"><title>${xFmt(p[0])}: ${fmt(p[1],1)}</title></circle>`; });
     marks.forEach(m=>{ const pt=s.pts.find(p=>p[0]===m.x); if(pt) g+=`<circle cx="${X(pt[0])}" cy="${Y(pt[1])}" r="5" fill="${s.c}" stroke="#fff" stroke-width="2"/>`; });
   });
+  if(scan) g+=CarbonViz.trace(series[0].pts,X,Y,T+H);
   return `<svg class="${compact?'plot-narrow':'plot-wide'}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(yLabel)} 그래프">${g}</svg>`;
   // 범례는 두 크기의 그래프에서 함께 사용한다.
 }
@@ -336,7 +341,7 @@ function L1(){
   <div class="row"><div class="seg" data-seg="l1.c">${['world','korea'].map(k=>`<button data-v="${k}" aria-pressed="${c===k}">${CN[k]}</button>`).join('')}</div>
   <label class="inline">연도 ① <select data-sel="l1.y1">${yOpt(s.y1)}</select></label>
   <label class="inline">연도 ② <select data-sel="l1.y2">${yOpt(s.y2)}</select></label></div>
-  <div class="chart">${lineChart({series:[{name:`${CN[c]} 연간 CO₂ 배출량`, c:C.red, pts:D[c].co2, fill:true}], xMin:1950, xMax:2024, xStep:10, yLabel:'연간 CO₂ 배출량 (백만 tCO₂)', marks:[{x:+s.y1,t:s.y1,c:C.blue},{x:+s.y2,t:s.y2,c:C.blue}]})}</div>
+  ${CarbonViz.explore(lineChart({scan:true,series:[{name:`${CN[c]} 연간 CO₂ 배출량`, c:C.red, pts:D[c].co2, fill:true}], xMin:1950, xMax:2024, xStep:10, yLabel:'연간 CO₂ 배출량 (백만 tCO₂)', marks:[{x:+s.y1,t:s.y1,c:C.blue},{x:+s.y2,t:s.y2,c:C.blue}]}),c,D[c].co2)}
   <div class="readout">
     <div class="stat"><div class="k">${s.y1}년</div><div class="v">${fmt(v1,1)} <small>백만 tCO₂</small></div></div>
     <div class="stat"><div class="k">${s.y2}년</div><div class="v">${fmt(v2,1)} <small>백만 tCO₂</small></div></div>
@@ -365,7 +370,7 @@ function L1(){
     ${coach('Data Questioner',[pickMsg, '저탄소 에너지 비율이 커지면 화석연료를 쓴 양도 꼭 줄어들까요?'])}
     ${coachOn()?'':guide('화석연료의 비율과 사용량을 구별해서 읽어 보세요.')}
     <div class="row"><b>${CN[c]}</b><label class="inline">1990년과 비교할 해 <select data-sel="l1.y3">${yrs.map(y=>`<option ${y===m[0]?'selected':''}>${y}</option>`).join('')}</select></label></div>
-    <div class="chart">${lineChart({series:[{name:'화석연료 비율',c:C.gray,pts:D[c].mix.map(r=>[r[0],r[1]])},{name:'저탄소 에너지 비율',c:C.green,pts:D[c].mix.map(r=>[r[0],r[2]])}], xMin:1990, xMax:2024, xStep:5, yMax:100, yLabel:'전체 1차에너지 중 비율 (%)', marks:[{x:m[0],t:m[0],c:C.blue}]})}</div>
+    ${CarbonViz.compare(lineChart({series:[{name:'화석연료 비율',c:C.gray,pts:D[c].mix.map(r=>[r[0],r[1]])},{name:'저탄소 에너지 비율',c:C.green,pts:D[c].mix.map(r=>[r[0],r[2]])}], xMin:1990, xMax:2024, xStep:5, yMax:100, yLabel:'전체 1차에너지 중 비율 (%)', marks:[{x:m[0],t:m[0],c:C.blue}]}),c,m[0])}
     <div class="readout">
       <div class="stat"><div class="k">화석연료 ${m0[0]} → ${m[0]}</div><div class="v">${fmt(m0[1],1)} → ${fmt(m[1],1)} <small>%</small></div></div>
       <div class="stat hl"><div class="k">저탄소 ${m0[0]} → ${m[0]}</div><div class="v">${fmt(m0[2],1)} → ${fmt(m[2],1)} <small>%</small></div></div>
@@ -565,7 +570,7 @@ function hbars(rows, max){
   return `<div class="hb">${rows.map(r=>`<div class="n">${esc(r.n)}</div><div class="track"><div class="b0" style="width:${r.v0/max*100}%"></div><div class="b1" style="width:${r.v1/max*100}%;background:${r.c}"></div><span class="val">${r.v1===r.v0?fmt(r.v1):fmt(r.v0)+' → '+fmt(r.v1)}</span></div>`).join('')}</div>`;
 }
 function l3dyn(){ const s=S.l3, E=energy(+s.p); const hrs = E.surplus.length ? `${E.surplus[0]}시–${E.surplus.at(-1)+1}시` : '없음';
-  return `  <div class="chart">${lineChart({series:[{name:'전력 소비 (실측)',c:C.red,pts:HOURS.map(h=>[h,E.cons[h]])},{name:'태양광 발전 (수업용 가정)',c:C.amber,pts:HOURS.map(h=>[h,E.gen[h]]),fill:true}], xMin:0, xMax:23, xStep:3, yMax:80, yLabel:'시간당 전력(kWh)', xFmt:x=>x+'시'})}</div>
+  return `${window.SolarViz ? SolarViz.render(E,+s.p) : ''}<div class="chart">${lineChart({series:[{name:'전력 소비 (실측)',c:C.red,pts:HOURS.map(h=>[h,E.cons[h]])},{name:'태양광 발전 (수업용 가정)',c:C.amber,pts:HOURS.map(h=>[h,E.gen[h]]),fill:true}], xMin:0, xMax:23, xStep:3, yMax:80, yLabel:'시간당 전력(kWh)', xFmt:x=>x+'시'})}</div>
   <div class="readout">
     <div class="stat"><div class="k">하루 소비</div><div class="v">${fmt(E.tc)} <small>kWh</small></div></div>
     <div class="stat"><div class="k">하루 발전</div><div class="v">${fmt(E.tg)} <small>kWh</small></div></div>

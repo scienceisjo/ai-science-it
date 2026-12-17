@@ -1,0 +1,35 @@
+.sv-model{container-type:inline-size;border:1px solid #cbded5;border-radius:13px;background:white;overflow:hidden;margin:12px 0 15px;color:#193f3a;line-height:1.5;font-size:15px;font-variant-numeric:tabular-nums}
+.sv-model .sv-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 16px;gap:7px}
+.sv-tools label{display:flex;align-items:center;gap:8px;font-weight:700}
+.sv-tools output{color:#166753}
+.sv-tools input{accent-color:#12674e;flex:1 1 100px;min-width:80px;height:26px;margin:0 5px;cursor:pointer}
+.sv-tools button{background:#f1f6f3;color:#235548;border-radius:6px;border:1px solid transparent;font-size:13px;cursor:pointer;padding:6px 9px;min-height:34px;font-weight:600}
+.sv-tools button:hover{border-color:#12674e}
+.sv-tools button[aria-pressed=true]{color:white;background:#135a4b}
+.sv-tools button:focus-visible,.sv-tools input:focus-visible{outline:3px solid #ae640b;outline-offset:1px}
+.sv-presets{display:flex;gap:4px}
+.sv-sky{display:block;width:100%;height:auto}
+.sv-measures{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;gap:0;padding:10px 0}
+.sv-measures span{padding:0 4px;font-size:13px;color:#385b57}
+.sv-measures span+span{border-left:1px solid #ccdfd9}
+.sv-measures b{display:block;font-size:19px;font-weight:700;color:#143b35;line-height:1.4}
+.sv-measures small{font-size:12px;font-weight:500}
+.sv-measures .sv-grid b{color:#1e558a}
+.sv-measures .sv-sold b{color:#07664f}
+.sv-caption{padding:9px 16px;background:#edf6f3;font-size:14px;display:flex;align-items:baseline;gap:.5em;flex-wrap:wrap}
+.sv-caption span{flex:1 1 300px}
+.sv-assume{padding:7px 16px;border-top:1px solid #e0ebe6;font-size:12px;color:#4c665e}
+.sv-link{animation:sv-dash 1s linear infinite}
+@keyframes sv-dash{to{stroke-dashoffset:-28}}
+@media(prefers-reduced-motion:reduce){.sv-link{animation:none}}
+@container (max-width:560px){
+ .sv-model .sv-tools{padding:9px 11px}
+ .sv-tools label{font-size:14px}
+ .sv-presets{width:100%}
+ .sv-tools button{flex:1;min-height:36px}
+ .sv-measures b{font-size:16px}
+ .sv-measures small,.sv-measures span{font-size:12px}
+ .sv-caption,.sv-assume{padding:8px 11px}
+ .sv-caption{gap:3px;font-size:13px}
+ .sv-measures small{display:block}
+}
