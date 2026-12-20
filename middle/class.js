@@ -193,5 +193,5 @@
   }
   window.addEventListener('online',send);
   document.addEventListener('visibilitychange', () => { if (document.hidden) send(); });
-  window.MiddleClass = {boot, join, leave, sync, status:() => message, joined:() => !!student, name:() => student?.nick || '', prefix, check, room, valid, schema};
+  window.MiddleClass = {boot, join, leave, sync, status:() => message, joined:() => !!student, name:() => student?.nick || '', token:() => student?.token || '', prefix, check, room, valid, schema};
 })();

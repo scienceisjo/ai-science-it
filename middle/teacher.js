@@ -7,8 +7,11 @@
   const fields = {policy:'제안한 정책', evidence:'선택한 근거', reason:'근거와 정책의 연결',predict:'처음 예상',co2:'배출량 변화',mix:'화석연료 비율',amount:'가상 실험 사용량',keep:'예상 유지 또는 수정',why:'판단한 이유',qa:'AI 설명 ①',qb:'AI 설명 ②',more:'추가로 필요한 자료',limit:'더 확인할 점',extra:'기간 비교'};
   const groupSchema = schema + '-class';
   const list = Object.keys(fields);
-  let rows = [], session, polling = false, answers = false, source = '';
+  // view: progress 진행 상황, answers 답변 모아보기, chats 학생 AI 대화(2026-12-21)
+  let rows = [], session, polling = false, view = 'progress', source = '';
+  let chatLive = null, chatData = null, chatBusy = false, chatPick = '';
   const alias = i => '학생 ' + String(i + 1).padStart(2,'0');
+  const label = (r,i) => $('showNames').checked && r.name ? r.name : alias(i);
   function value(d,k) {
     const x = (k === 'evidence' ? d?.evidence : d?.answers[k]);
     return Array.isArray(x) ? x.join('\n') : x || '';
@@ -22,13 +25,19 @@
       ...steps.map((s,i) => [s, rows.filter(r => r.data?.done[i]).length])];
     $('summary').innerHTML = counts.map(([s,n]) => '<div>'+s+'<b>'+n+' / '+rows.length+'</b></div>').join('');
     $('csv').disabled = $('json').disabled = !rows.length;
-    $('progress').setAttribute('aria-pressed', !answers);
+    const answers = view === 'answers', chats = view === 'chats';
+    $('progress').setAttribute('aria-pressed', view === 'progress');
     $('answers').setAttribute('aria-pressed', answers);
+    $('chats').setAttribute('aria-pressed', chats);
+    $('chats').hidden = !chatReady();
     $('question').hidden = !answers;
+    $('chatWho').hidden = $('chatNote').hidden = !chats;
+    drawBar();
+    if (chats) return drawChats();
     const key = $('field').value;
     const heads = ['학생','과정',...(answers ? [fields[key]] : steps),'제출'];
-    const body = rows.map(({data:d,name},i) => {
-      const who = $('showNames').checked && name ? name : alias(i);
+    const body = rows.map((r,i) => {
+      const d = r.data, who = label(r,i);
       const cells = answers ? '<td class="answer">'+esc(value(d,key) || '—')+'</td>'
         : steps.map((_,j) => d?.done[j] ? '<td class="done">완료</td>' : '<td>—</td>').join('');
       return '<tr><th scope="row">'+esc(who)+'</th><td>'+(d?.level || '—')+'</td>'+cells+
@@ -36,6 +45,83 @@
     }).join('');
     $('results').innerHTML = rows.length ? '<table><thead><tr>'+heads.map(h => '<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table>'
       : '<p class="empty">입장한 학생의 기록이 여기에 표시됩니다.</p>';
+  }
+
+  // ---------- 학생 AI 대화(2026-12-21) ----------
+  // 열면 학생 화면 위쪽에 「AI 대화」 버튼이 생긴다(학생 화면은 15초마다 확인). 지침과 횟수 제한은 서버(asi-ai, chat-20261209.sql)가 맡는다.
+  // 고교 교사 화면(assets/class/dashboard.js)과 같은 서버 함수 asi_teacher_live, asi_teacher_chat, asi_teacher_chat_delete 를 쓴다.
+  const chatReady = () => !!session || source === '예시';
+  function drawBar() {
+    const bar = $('chatbar'), on = !!chatLive?.on;
+    bar.hidden = !chatReady();
+    if (bar.hidden) return;
+    if (on && chatLive.limit && document.activeElement !== $('chatLimit')) $('chatLimit').value = String(chatLive.limit);
+    $('chatState').textContent = !session ? '예시 수업에서는 AI 대화를 열 수 없습니다. 「AI 대화」에서 예시 대화를 볼 수 있습니다.'
+      : chatLive == null ? 'AI 대화 상태를 확인하는 중입니다.'
+      : on ? '학생 AI 대화가 열려 있습니다. 학생 화면 위쪽에 「AI 대화」 버튼이 보입니다.'
+      : '학생 AI 대화가 닫혀 있습니다. 열면 학생이 탐구하다 막히는 점을 AI에게 물어볼 수 있습니다.';
+    $('chatToggle').textContent = on ? 'AI 대화 닫기' : 'AI 대화 열기';
+    $('chatToggle').className = on ? '' : 'primary';
+    $('chatToggle').disabled = $('chatLimit').disabled = !session || chatLive == null || chatBusy;
+  }
+  async function loadLive() {
+    if (!session) return;
+    try {
+      const o = await rpc('asi_teacher_overview',{p_tok:session.token});
+      chatLive = o?.live?.chat || {on:false};
+    } catch {}   // 상태를 확인하지 못하면 마지막 상태를 그대로 둔다
+  }
+  async function setChat(patch) {
+    if (!session || chatBusy) return;
+    chatBusy = true; drawBar();
+    try {
+      const r = await rpc('asi_teacher_live',{p_tok:session.token,p_patch:{chat:patch}});
+      chatLive = r?.live?.chat || {on:false};
+      if (patch.on && !chatLive.on) notify('AI 대화는 학급 서버에 AI 대화 추가분(SQL)을 실행한 뒤에 쓸 수 있습니다.',true);
+      else notify(patch.on ? 'AI 대화를 열었습니다. 학생 화면 위쪽에 「AI 대화」 버튼이 15초 안에 나타납니다.' : 'AI 대화를 닫았습니다.');
+    } catch (e) { notify('AI 대화 설정 실패 · '+e.message,true); }
+    finally { chatBusy = false; drawBar(); }
+  }
+  async function loadChats() {
+    if (!session) return;
+    try {
+      const r = await rpc('asi_teacher_chat',{p_tok:session.token,p_student_id:null});
+      chatData = {turns:Array.isArray(r?.turns) ? r.turns : [],total:r?.total || {}};
+    } catch (e) {
+      chatData = {turns:chatData?.turns || [],total:chatData?.total || {},
+        error:e.code === 'not_installed' ? '학급 서버에 AI 대화 추가분(SQL)을 실행한 뒤에 볼 수 있습니다.' : '대화를 불러오지 못했습니다. '+e.message};
+    }
+  }
+  function drawChats() {
+    // 학생 고르기: 명단이 바뀔 때만 다시 그린다(고르는 도중에 닫히지 않게)
+    const sel = $('chatStudent');
+    const opts = '<option value="">모든 학생</option>'+rows.map((r,i) => r.id == null ? '' : '<option value="'+esc(r.id)+'">'+esc(label(r,i))+'</option>').join('');
+    if (sel.dataset.opts !== opts) { sel.innerHTML = sel.dataset.opts = opts; sel.value = chatPick; if (sel.value !== chatPick) chatPick = sel.value = ''; }
+    if (!chatData) { $('results').innerHTML = '<p class="empty">대화를 불러오는 중입니다.</p>'; return; }
+    const who = t => {
+      const i = rows.findIndex(r => r.id != null && String(r.id) === String(t.student_id));
+      return i >= 0 ? label(rows[i],i) : $('showNames').checked && t.student_no ? t.student_no+'번 '+(t.name || '') : '학생';
+    };
+    const when = at => { const d = new Date(at); return isNaN(d) ? '' : d.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); };
+    const list = chatData.turns.filter(t => !chatPick || String(t.student_id) === chatPick);
+    const n = x => Number(x || 0).toLocaleString('ko-KR'), tot = chatData.total;
+    const head = (chatData.error ? '<p class="warning">'+esc(chatData.error)+'</p>' : '')
+      + '<p class="chat-total">'+(source === '예시' ? '예시 대화입니다. ' : '')+'이 수업에서 학생 '+n(tot.students)+'명이 질문 '+n(tot.count)+'개를 보냈습니다.'
+      + (session ? ' AI 사용량은 입력 '+n(tot.tokens_in)+'토큰, 출력 '+n(tot.tokens_out)+'토큰입니다.' : '')+'</p>';
+    const body = list.map(t => '<tr><th scope="row">'+esc(who(t))+'</th><td class="where">'+(Number.isInteger(t.step) && steps[t.step] ? (t.step+1)+'. '+steps[t.step] : '—')+'</td>'
+      + '<td class="answer">'+esc(t.q)+'</td><td class="answer">'+(t.state === 'done' ? esc(t.a)
+        : '<small>'+(t.state === 'refused' ? 'AI가 답하지 않은 질문입니다.' : 'AI의 답을 기다리는 중입니다.')+'</small>')+'</td>'
+      + '<td>'+esc(when(t.at))+'</td><td><button type="button" data-del="'+esc(t.id)+'">지우기</button></td></tr>').join('');
+    $('results').innerHTML = head + (list.length
+      ? '<table><thead><tr>'+['학생','활동','학생의 질문','AI의 답','시각',''].map(h => '<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table>'
+      : '<p class="empty">'+(chatPick ? '이 학생이 나눈 대화가 아직 없습니다.' : '아직 나눈 대화가 없습니다.')+'</p>');
+  }
+  async function deleteChat(id) {
+    if (!confirm('이 대화를 지울까요? 학생의 질문과 AI의 답이 서버의 대화 기록에서 함께 지워집니다.')) return;
+    if (!session) { chatData.turns = chatData.turns.filter(t => String(t.id) !== id); drawChats(); return; }
+    try { await rpc('asi_teacher_chat_delete',{p_tok:session.token,p_id:Number(id)}); }
+    catch (e) { notify('대화를 지우지 못했습니다. '+e.message,true); }
+    await loadChats(); render();
   }
   function show(title, mode) {
     source = mode;
@@ -54,12 +140,13 @@
     polling = true;
     $('refresh').disabled = true;
     try {
-      const data = await rpc('asi_teacher_answers',{p_tok:session.token,p_path:['middle']});
+      const [data] = await Promise.all([rpc('asi_teacher_answers',{p_tok:session.token,p_path:['middle']}),
+        loadLive(), view === 'chats' ? loadChats() : null]);
       if (!Array.isArray(data)) throw new Error('답안 목록을 확인할 수 없습니다.');
       rows = data.filter(r => r && typeof r.student_no === 'string' && typeof r.name === 'string'
         && (valid(r.value) || (r.value === null && !r.updated_at)))
         .sort((a,b) => Number(a.student_id)-Number(b.student_id))
-        .map(r => ({name:r.student_no+'번 '+r.name,data:r.value}));
+        .map(r => ({id:r.student_id,name:r.student_no+'번 '+r.name,data:r.value}));
       const bad = data.length - rows.length;
       notify('입장 '+rows.length+'명 · '+new Date().toLocaleTimeString('ko-KR')+' 확인 · 5초마다 갱신'+(bad ? ' · 다른 형식의 기록 '+bad+'건 제외' : ''), !!bad);
       render();
@@ -112,10 +199,20 @@
         {policy:'태양광 발전 늘리기',reason:'화석연료 비율이 여전히 높아요. 학교 옥상에서 전기를 생산해 화석연료 발전을 일부 대체하면 좋겠어요.'} :
         {policy:'대중교통 이용 늘리기',reason:'배출량이 1990년보다 늘었어요. 승용차 대신 버스를 타면 휘발유 사용량을 줄일 수 있어요.'});
       if (i === 2) Object.assign(answers,{extra:'감소했다',limit:'승용차를 버스로 바꾸면 얼마나 줄일 수 있는지 알려면 승용차 배출량부터 알아야 해요.',more:['교통 부문 배출량','발전·산업 등 다른 부문 배출량','자동차 등록 대수와 주행 거리']});
-      return {data:{schema,updatedAt:now,level:i===2 ? '심화' : '기본',done:steps.map((_,j)=>j<n),answers,
+      return {id:i+1,data:{schema,updatedAt:now,level:i===2 ? '심화' : '기본',done:steps.map((_,j)=>j<n),answers,
         evidence:['대한민국 CO₂ 배출량 1990년 250.5 → 2024년 583.7백만 톤','대한민국 화석 연료 비율 1990년 85.1% → 2024년 82.5%'].slice(0,n),
         submittedAt:n===5 ? now : null}};
     });
+    // AI 대화 예시: 질문과 답 모두 이 수업 화면에 있는 자료만 쓴다
+    const at = m => new Date(Date.now() - m*60000).toISOString();
+    const turns = [
+      {id:3,student_id:6,step:0,q:'백만 톤이 무슨 뜻이에요?',state:'done',at:at(4),
+        a:'1백만 톤은 100만 톤이에요. 자료실의 이산화 탄소 설명에도 나와 있어요. 그래프에서 2024년 값은 몇 백만 톤인가요?'},
+      {id:2,student_id:4,step:3,q:'나 문장은 맞는 말이에요?',state:'done',at:at(9),
+        a:'나 문장은 무엇이 원인이라고 말하고 있나요? 화면의 두 근거 가운데 자동차에 관한 자료가 있는지 먼저 확인해 볼까요?'},
+      {id:1,student_id:1,step:1,q:'비율이 낮아졌는데 왜 사용량이 늘어요?',state:'done',at:at(15),
+        a:'가상 실험에서 전체 사용량을 100에서 150으로 바꿨을 때 화석 연료 사용량 막대는 어떻게 변했나요? 비율과 사용량 가운데 무엇을 비교하고 있는지 먼저 적어 볼까요?'}];
+    chatData = {turns,total:{count:turns.length,students:new Set(turns.map(t => t.student_id)).size}};
     show('예시 수업','예시');
     notify('가상 학생 6명의 예시입니다. 실제 수업에 전송되지 않습니다.');
   }
@@ -174,8 +271,16 @@
   $('field').innerHTML = list.map(k=>'<option value="'+k+'">'+fields[k]+'</option>').join('');
   $('field').onchange = $('showNames').onchange = render;
   $('refresh').onclick = refresh;
-  $('answers').onclick = () => { answers = true; render(); };
-  $('progress').onclick = () => { answers = false; render(); };
+  $('answers').onclick = () => { view = 'answers'; render(); };
+  $('progress').onclick = () => { view = 'progress'; render(); };
+  $('chats').onclick = async () => {
+    view = 'chats'; render();
+    if (session) { await loadChats(); if (view === 'chats') render(); }
+  };
+  $('chatStudent').onchange = e => { chatPick = e.target.value; render(); };
+  $('results').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (b) deleteChat(b.dataset.del); });
+  $('chatToggle').onclick = () => setChat(chatLive?.on ? {on:false} : {on:true,limit:+$('chatLimit').value || 20});
+  $('chatLimit').onchange = () => { if (chatLive?.on) setChat({on:true,limit:+$('chatLimit').value || 20}); };
   $('openFiles').onclick = () => $('files').click();
   $('files').onchange = loadFiles;
   $('csv').onclick = () => download('csv');

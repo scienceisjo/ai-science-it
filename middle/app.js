@@ -30,7 +30,7 @@ function stateLabel(){const s=$('#home-state');if(s&&C?.joined())s.textContent=C
 function header(){
  const study=mode!=='home';
  $('#top').innerHTML=`<button class="logo" data-action="home">${ico}<b>NET ZERO CITY</b><span>중학교 과학</span></button>
- <div class="tools">${study?`<button class="label" data-action="account" id="connection"></button>${mode==='map'?btn('enter',place?'도시로 나가기':'기록관 바로 입장','green','id="entrance"'):mode==='predict'?'':btn('map','맵으로','green')}${btn('book','자료실','dark')}`:`${btn('video','▷ 도입 영상','dark')}<a href="teacher.html">교사용 ↗</a>`}</div>`;
+ <div class="tools">${window.MiddleChat?.button()||''}${study?`<button class="label" data-action="account" id="connection"></button>${mode==='map'?btn('enter',place?'도시로 나가기':'기록관 바로 입장','green','id="entrance"'):mode==='predict'?'':btn('map','맵으로','green')}${btn('book','자료실','dark')}`:`${btn('video','▷ 도입 영상','dark')}<a href="teacher.html">교사용 ↗</a>`}</div>`;
  stateLabel()
 }
 function page(name,html=''){
@@ -168,7 +168,7 @@ function panels(i){
  case 3:return [
   `<p class="eyebrow">수업용 AI 답변 예시</p><h2>어디까지 확인할 수 있을까요?</h2>
   <div class="quote"><p><b>가</b> 2024년 우리나라의 연간 CO₂ 배출량은 1990년보다 많습니다.</p><p><b>나</b> 배출량이 늘어난 가장 큰 원인은 자동차 수의 증가입니다.</p></div>
-  ${evidence()}<small>미리 작성한 예시입니다. 외부 AI에 답을 보내지 않아요.</small>`,
+  ${evidence()}<small>미리 작성한 예시입니다.</small>`,
   `<h2>두 문장을 따로 판단해 보세요.</h2>${radios('qa',['확인 가능','추가 자료 필요'],'가　배출량이 더 많다는 설명') }${radios('qb',['확인 가능','추가 자료 필요'],'나　가장 큰 원인이 자동차라는 설명')}
   ${radios('more',['교통 부문 배출량','발전·산업 등 다른 부문 배출량','자동차 등록 대수와 주행 거리','자동차 색상별 판매 순위'],'나를 검토하는 데 필요한 자료를 모두 고르세요.',true)}`];
  default:return [
@@ -201,8 +201,9 @@ function result(){
  <div class="end">${btn('map','맵으로')}${btn(last?'report':'step'+(idx+1),last?'제안서 보기 →':'다음 활동 →','primary')}</div>`:
  `<div class="end"><small>${last?'두 근거가 자동으로 포함됩니다.':'답을 고른 뒤 저장하세요.'}</small>${btn('save',last?'제안서 제출':'기록 저장','primary')}</div>`
 }
+const stepFields=i=>[deep()?['co2','extra']:['co2'],['mix','amount'],['keep','why'],['qa','qb','more'],deep()?['policy','reason','limit']:['policy','reason']][i];
 function complete(){
- let fields=[deep()?['co2','extra']:['co2'],['mix','amount'],['keep','why'],['qa','qb','more'],deep()?['policy','reason','limit']:['policy','reason']][idx];
+ let fields=stepFields(idx);
  for(const f of fields)if(!(Array.isArray(a[f])?a[f].length:String(a[f]||'').trim())){
   note('아직 답하지 않은 항목이 있어요.');$('[name="'+f+'"]').focus();return
  }
@@ -250,6 +251,7 @@ document.addEventListener('click',e=>{
  case 'join':C.join();break;
  case 'leave':C.leave();break;
  case 'account':account();break;
+ case 'chat':window.MiddleChat?.open();break;
  case 'reset':if(confirm('이 기기에 저장한 개인 활동을 모두 지울까요?')){localStorage.removeItem(personal);location.reload()}break;
  case 'start':predict();break;
  case 'begin':{
@@ -278,6 +280,22 @@ document.addEventListener('input',e=>{
  if(record.done[idx]){const submitted=!!record.submittedAt;record.done[idx]=false;record.done[4]=false;record.submittedAt=null;result();nav();if(submitted&&idx!==4)note('수정한 답을 저장한 뒤 ⑤에서 제안서를 다시 제출하세요.')}
  save()
 });
+// AI 대화(chat.js)에 보낼 지금 화면: 활동 이름, 화면의 문항, 고르거나 쓴 답, 담은 근거. 별명과 출석 번호는 넣지 않는다
+const chatNames={predict:'처음 예상(2024년 배출량은 1990년보다)',co2:'2024년 배출량(1990년과 비교)',extra:'2024년 배출량(2018년과 비교)',mix:'우리나라 화석 연료 비율 변화',amount:'가상 도시 화석 연료 사용량',keep:'처음 생각 유지 또는 수정',why:'두 결과가 함께 나타날 수 있는 이유',qa:'가 설명 판단',qb:'나 설명 판단',more:'나를 검토하는 데 필요한 자료',policy:'도시에서 실천할 방법',reason:'배출량을 줄이는 데 도움이 되는 까닭',limit:'효과를 확인하는 데 더 필요한 자료'};
+function chatContext(){
+ const text=el=>el.textContent.replace(/\s+/g,' ').trim();
+ const line=k=>{const v=a[k],s=Array.isArray(v)?v.join(', '):String(v||'').trim();return s?chatNames[k]+': '+s:''};
+ const c={grade:'middle',lesson:1,step:null,title:{home:'시작 화면',predict:'처음 예상',map:'3D 지도',report:'제안서'}[mode]||'',task:'',draft:'',evidence:record.evidence.join('\n')};
+ let keys=Object.keys(chatNames);
+ if(mode==='predict')c.task=[...document.querySelectorAll('.predict h1,.predict legend')].map(text).join('\n');
+ if(mode==='step'){
+  c.step=idx;c.title=titles[idx];keys=['predict',...stepFields(idx)];
+  c.task=[...[...document.querySelectorAll('.lesson .task h2,.lesson .quote p,.lesson .task legend')].map(text),
+   ...[...document.querySelectorAll('.lesson .task label.write')].map(l=>l.firstChild.textContent.trim())].filter(Boolean).join('\n');
+ }
+ c.draft=keys.map(line).filter(Boolean).join('\n');
+ return c
+}
 window.addEventListener('middle-class-change',stateLabel);
 (async()=>{
  const classroom=await C.boot();let old;
@@ -285,5 +303,6 @@ window.addEventListener('middle-class-change',stateLabel);
  else try{old=JSON.parse(localStorage.getItem(personal))}catch{}
  record=C.valid(old)?old:empty();a=record.answers;
  if(!record.updatedAt&&new URLSearchParams(location.search).get('level')==='3')record.level='심화';
- home()
+ home();
+ window.MiddleChat?.setup({note,context:chatContext,change:header})
 })();

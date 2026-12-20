@@ -60,17 +60,25 @@
       </div>
       <button class="primary" id="copy">학생 링크 복사</button>
     </aside>
+    <div class="row" id="chatbar" hidden>
+      <p id="chatState">AI 대화 상태를 확인하는 중입니다.</p>
+      <div class="pair"><label>학생 한 명이 한 시간에 <select id="chatLimit">
+        <option value="5">5번</option><option value="10">10번</option><option value="20" selected>20번</option><option value="30">30번</option><option value="60">60번</option>
+      </select> 질문</label><button id="chatToggle" class="primary" disabled>AI 대화 열기</button></div>
+    </div>
     <div class="row"><p id="status" role="status"></p><button id="refresh">새로고침</button></div>
     <div id="summary"></div>
     <div class="row tools">
-      <div><button id="progress" aria-pressed="true">진행 상황</button> <button id="answers" aria-pressed="false">답변 모아보기</button></div>
+      <div><button id="progress" aria-pressed="true">진행 상황</button> <button id="answers" aria-pressed="false">답변 모아보기</button> <button id="chats" aria-pressed="false" hidden>AI 대화</button></div>
       <div><button id="csv">CSV 저장</button> <button id="json">JSON 저장</button></div>
     </div>
     <div class="row" id="filters">
       <label id="question" hidden>문항 <select id="field"></select></label>
+      <label id="chatWho" hidden>학생 <select id="chatStudent"><option value="">모든 학생</option></select></label>
       <label id="names"><input type="checkbox" id="showNames"> 화면에 출석 번호와 별명 표시</label>
     </div>
     <div id="results" tabindex="0" role="region" aria-label="학생별 활동 기록"></div>
+    <p class="note" id="chatNote" hidden>학생이 보낸 말과 그 활동에서 고르거나 쓴 답, 담은 근거를 Anthropic의 Claude에 보내 답을 받습니다. 출석 번호와 별명은 보내지 않습니다. AI는 답을 대신 써 주지 않고 다음에 확인할 것을 질문으로 되묻습니다.</p>
     <p class="note">내보낸 파일에는 출석 번호와 별명 대신 가명을 씁니다. 서술형 답변에 개인정보가 있는지 공유 전에 확인하세요.</p>
   </section>
   <footer><strong>수업 흐름</strong> 도입 5분 · 진입 3분 · 배출량 읽기 7분 · 에너지 비율 8분 · 예상 다시 보기 5분 · AI 설명 확인 6분 · 도시 제안서 7분 · 발표와 정리 4분</footer>

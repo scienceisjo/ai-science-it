@@ -57,6 +57,14 @@ tbody th{min-width:94px}
 td.answer{text-align:left;white-space:pre-wrap;min-width:235px}
 .done{font-weight:bold;color:var(--forest)}
 .empty{text-align:center;padding:38px 10px}
+#chatbar{background:var(--soft);border-radius:16px;padding:12px 18px;margin-top:14px}
+#chatbar p{color:var(--ink);font-weight:600;font-size:15px;flex:1 1 300px}
+#chatbar .pair{flex:0 1 auto;gap:10px}
+#chatbar label{font-weight:600}
+.chat-total,#results>.warning{padding:14px 16px;margin:0;font-size:15px}
+#results>.warning+.chat-total{padding-top:0}
+td small{color:var(--dim)}
+td.where{white-space:nowrap}
 @media(max-width:780px){
   nav{gap:12px;font-size:13px}
   nav strong{width:100%}
