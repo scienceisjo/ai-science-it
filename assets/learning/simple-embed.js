@@ -60,6 +60,13 @@
       + '<iframe id="simple-step" src="netzero-simple/?embed=1&lesson=' + (l + 1) + '&step=' + s + '" title="' + esc((l + 1) + '차시 ' + (s + 1) + '단계 ' + d.name) + '" allow="clipboard-write"></iframe></section>';
   };
 
+  // 4차시 4단계(3D 결과 검증)의 3D 결과는 3단계에서 프롬프트를 넣은 3D 생성 도구 화면에서 본다.
+  // 예전 판의 설계 모형 보기 칸은 옛 정책 기록(S.policies)을 읽어서 이 흐름에서는 빈 바닥판만 그린다. 4차시에는 띄우지 않는다(2026-12-21)
+  if (typeof inquiryModelView === 'function') {
+    const baseModelView = inquiryModelView;
+    inquiryModelView = function () { if (S.lesson === 3) return; return baseModelView.apply(this, arguments); };
+  }
+
   // 근거 수: RPG 근거 + 심플 탐구 DATA PASSPORT 근거
   const simpleEv = () => ((state() && state().ev) || []);
   function counts() {

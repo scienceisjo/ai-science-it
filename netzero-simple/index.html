@@ -757,7 +757,7 @@ function L4(){
 
   /* step4 verify */
   const items = [...s.pol.map(id=>POL.find(x=>x.id===id).name), '에너지 시스템','교통','공간 배치'];
-  html += `<section class="step">${stepHead(4,'VERIFY','3D 결과 검증하기','3D 결과는 완성물이 아니라 ‘검증해야 할 AI 산출물’이다.')}
+  html += `<section class="step">${stepHead(4,'VERIFY','3D 결과 검증하기','3D 결과는 완성물이 아니라 ‘검증해야 할 AI 산출물’이다.')}<p class="src">3D 결과는 3단계에서 프롬프트를 넣은 3D 생성 도구(예: Meshy) 화면에서 본다. 그 결과를 계획과 비교해 아래 표를 채운다.</p>
   <table class="matrix"><thead><tr><th>계획 요소</th><th>표현됨</th><th>누락</th><th>잘못 표현</th></tr></thead><tbody>
   ${items.map((it,i)=>`<tr><td>${esc(it)}</td>${['표현됨','누락','잘못 표현'].map(o=>`<td><input type="radio" name="ver${i}" data-rad="l4.ver.${i}" value="${o}" ${s.ver[i]===o?'checked':''}></td>`).join('')}</tr>`).join('')}
   </tbody></table>
