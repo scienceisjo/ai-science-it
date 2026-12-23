@@ -752,12 +752,12 @@ function L4(){
     : `<div class="field"><label>스스로 점검하기</label><div class="ev-list">${['모든 칸을 채웠다','시뮬레이터에서 고른 정책이 프롬프트에 모두 들어 있다','근거 데이터가 없는 기술을 넣지 않았다','[데이터 근거]에 수치가 있다','감축 목표가 시뮬레이터 결과와 맞다'].map((t,i)=>`<label><input type="checkbox" data-evk="l4.self" value="${i}" ${(s.self||[]).includes(String(i))?'checked':''}>${t}</label>`).join('')}</div></div>`}
   <div class="field"><label>최종 프롬프트</label><div class="prompt-box">${esc(promptText())}</div></div>
   <div class="row"><button class="btn" data-act="copyPrompt">프롬프트 복사</button><span class="empty" id="copyMsg"></span></div>
-  <p class="src">복사한 프롬프트를 3D 생성 도구(예: Meshy, meshy.ai)에 넣어 도시를 만든다. 만든 결과는 다음 단계에서 계획과 비교한다.</p>
+  <p class="src">${BR?'다음 단계(3D 결과 검증)에서 이 프롬프트로 3D 도시를 만들고, 만든 결과를 계획과 비교한다.':'복사한 프롬프트를 3D 생성 도구(예: Meshy, meshy.ai)에 넣어 도시를 만든다. 만든 결과는 다음 단계에서 계획과 비교한다.'}</p>
   </section>`;
 
   /* step4 verify */
   const items = [...s.pol.map(id=>POL.find(x=>x.id===id).name), '에너지 시스템','교통','공간 배치'];
-  html += `<section class="step">${stepHead(4,'VERIFY','3D 결과 검증하기','3D 결과는 완성물이 아니라 ‘검증해야 할 AI 산출물’이다.')}<p class="src">3D 결과는 3단계에서 프롬프트를 넣은 3D 생성 도구(예: Meshy) 화면에서 본다. 그 결과를 계획과 비교해 아래 표를 채운다.</p>
+  html += `<section class="step">${stepHead(4,'VERIFY','3D 결과 검증하기','3D 결과는 완성물이 아니라 ‘검증해야 할 AI 산출물’이다.')}<p class="src">${BR?'위쪽 「3D 도시 만들기」에서 3단계 프롬프트로 3D 도시를 만든다. 만든 도시를 계획과 비교해 아래 표를 채운다.':'3D 결과는 3단계에서 프롬프트를 넣은 3D 생성 도구(예: Meshy) 화면에서 본다. 그 결과를 계획과 비교해 아래 표를 채운다.'}</p>
   <table class="matrix"><thead><tr><th>계획 요소</th><th>표현됨</th><th>누락</th><th>잘못 표현</th></tr></thead><tbody>
   ${items.map((it,i)=>`<tr><td>${esc(it)}</td>${['표현됨','누락','잘못 표현'].map(o=>`<td><input type="radio" name="ver${i}" data-rad="l4.ver.${i}" value="${o}" ${s.ver[i]===o?'checked':''}></td>`).join('')}</tr>`).join('')}
   </tbody></table>

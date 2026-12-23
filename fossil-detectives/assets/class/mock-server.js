@@ -107,6 +107,42 @@
       if (refused) fail('refusal');
       return { ok: true, id: turn.id, reply: turn.answer, left: limit - used - 1, limit };
     }
+    // 4차시 3D 만들기(2026-12-22, Edge Function asi-ai 의 city3d 흉내): 학생 대화와 같은 열림·횟수. 진짜 AI 대신 프롬프트의 낱말로 배치표를 정한다.
+    // 시험에서는 opts.cityReply(프롬프트) 로 바꾼다(배치표나 {refuse:true} 를 돌려준다. 아무것도 돌려주지 않으면 기본 가짜 배치표, 던지면 AI 실패)
+    function cityFake(text) {
+      const has = re => re.test(text), lot = (use, o) => Object.assign({ use, count: 3, floors: 2, roof: '평지붕', solar_facing: '남', insulation: false, shade: false, pond: false, trees: 0, chargers: 0 }, o);
+      const roof = has(/태양광/) ? '태양광' : has(/옥상/) ? '옥상녹화' : '평지붕', ins = has(/단열/);
+      return {
+        lots: { 북서: lot('주거', { roof, insulation: ins }), 북: lot('주거', { count: 2, floors: 5, roof, insulation: ins }), 북동: lot('업무', { count: 2, floors: 6, roof, insulation: ins }),
+          서: lot('학교', { floors: 3, roof }), 가운데: lot('공원', { trees: has(/녹지|숲|나무/) ? 10 : 6, pond: true }), 동: lot(has(/풍력/) ? '풍력발전' : '주거', { count: 2 }),
+          남서: lot('주거', { roof }), 남: lot(has(/충전/) ? '충전소' : '업무', { chargers: 4 }), 남동: lot(has(/재활용|자원순환/) ? '재활용센터' : '숲', { trees: 12 }) },
+        roads: { 가로_북: { lanes: ['차도'], vehicles: [{ kind: has(/전기/) ? '전기차' : '자동차', n: 2 }] }, 가로_남: { lanes: has(/버스/) ? ['버스'] : ['차도'], vehicles: [{ kind: has(/버스/) ? '전기버스' : '자동차', n: 2 }] },
+          세로_서: { lanes: has(/자전거/) ? ['자전거'] : ['차도'], vehicles: [{ kind: '자동차', n: 1 }] }, 세로_동: { lanes: ['차도'], vehicles: [{ kind: '자동차', n: 2 }] } },
+        grid: has(/전력망|스마트/)
+      };
+    }
+    function cityTurn(body) {
+      const st = student(body.token), r = db.rooms.find(x => x.id === st.room_id);
+      const text = typeof body.text === 'string' ? body.text.replace(/\r\n?/g, '\n').trim() : '';
+      if (!text || text.length > 3000) fail('bad_body');
+      if (!(r.live.chat && r.live.chat.on)) fail('chat_closed');
+      db.chat = db.chat.filter(t => !(t.student_id === st.id && t.state === 'pending' && Date.parse(t.created_at) < clock() - 180e3));
+      if (db.chat.some(t => t.student_id === st.id && t.state === 'pending')) fail('chat_busy');
+      const limit = chatLimit(r), used = chatUsed(st);
+      if (used >= limit) fail('too_many');
+      if (r.program !== 'netzero') fail('bad_action');
+      const q = '[3D 만들기] ' + text, turn = { id: ++seq.chat, room_id: r.id, student_id: st.id, lesson: 4, step: 3, question: q.length > 600 ? q.slice(0, 599) + '…' : q,
+        answer: null, state: 'pending', model: null, tokens_in: 0, tokens_out: 0, created_at: iso(), answered_at: null };
+      db.chat.push(turn);
+      let layout;
+      try { layout = (opts.cityReply && opts.cityReply(text)) || cityFake(text); }
+      catch (e) { db.chat = db.chat.filter(t => t !== turn); throw e; }
+      const refused = isObj(layout) && layout.refuse;
+      const summary = '3D 도시를 만들었습니다.\n구역: ' + (refused ? '' : Object.entries(layout.lots).map(([k, v]) => k + ' ' + v.use).join(' / '));
+      Object.assign(turn, { answer: refused ? null : summary, state: refused ? 'refused' : 'done', model: CHAT_MODEL, tokens_in: 2000 + text.length, tokens_out: refused ? 0 : 900, answered_at: iso() });
+      if (refused) fail('refusal');
+      return { ok: true, id: turn.id, layout: clone(layout), summary, left: limit - used - 1, limit };
+    }
 
     const F = {
       asi_room_public({ p_code }) { const r = roomByCode(p_code); return r ? roomJson(r) : null; },
@@ -405,6 +441,7 @@
       // Edge Function asi-ai 흉내: 진짜 AI 대신 정해진 규칙으로 묶고 제안한다(체험·시험용)
       'asi-ai'(body) {
         if (body.action === 'chat') return chatTurn(body);   // 학생 열쇠로 부른다
+        if (body.action === 'city3d') return cityTurn(body);
         const r = teacherRoom(body.token);
         const own = v => typeof v === 'string' ? v.replace(/\[(E\d{3})\][^\n]*\n출처:[^\n]*/g, '').trim() : '';
         const at = (data, k) => { if (!data) return ''; const m = /^(\d-\d)\|(.+)$/.exec(k); return own(m ? ((data.records || {})[m[1]] || {})[m[2]] : (data.answers || {})[k]); };
@@ -463,7 +500,7 @@
       if (!F[fn]) return { status: 404, body: { code: 'PGRST202', message: 'Could not find the function public.' + fn } };
       try { return { status: 200, body: F[fn](args || {}) }; }
       catch (e) {
-        if (fn === 'asi-ai') return { status: ({ no_session: 401, expired: 401, no_student: 401, chat_closed: 403, chat_busy: 409, refusal: 422, too_many: 429 })[e.code] || 400, body: { error: e.code || String(e.message) } };   // Edge Function 은 {error} 로 답함
+        if (fn === 'asi-ai') return { status: ({ no_session: 401, expired: 401, no_student: 401, chat_closed: 403, chat_busy: 409, refusal: 422, too_many: 429, ai_error: 502 })[e.code] || 400, body: { error: e.code || String(e.message) } };   // Edge Function 은 {error} 로 답함
         return { status: 400, body: { code: 'P0001', message: e.code || String(e.message) } };
       }
     }

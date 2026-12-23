@@ -767,7 +767,9 @@ window.ASILink = (() => {
       if (!d.open) d.showModal();
       loadChat();
     }
-    const chatTurnHTML = t => '<div class="class-cturn"><p class="class-cq"><b>나</b> ' + esc(t.q) + '</p>'
+    // 4차시 3D 만들기(2026-12-22)도 같은 표에 적혀 횟수에 들어간다. 대화 창에는 한 줄로만 보인다
+    const cityTurnHTML = t => '<div class="class-cturn"><p class="class-sub">' + (t.state === 'done' ? '3D 도시 만들기를 했어요(4차시 4단계).' : t.state === 'refused' ? 'AI가 3D 도시를 만들지 않았어요.' : 'AI가 3D 도시를 만들고 있어요.') + '</p></div>';
+    const chatTurnHTML = t => /^\[3D 만들기\]/.test(t.q || '') ? cityTurnHTML(t) : '<div class="class-cturn"><p class="class-cq"><b>나</b> ' + esc(t.q) + '</p>'
       + (t.state === 'done' ? '<p class="class-ca"><b>AI</b> ' + esc(t.a) + '</p>'
         : t.state === 'refused' ? '<p class="class-sub">AI가 이 질문에는 답하지 않았어요.</p>'
         : '<p class="class-sub">AI가 답을 쓰고 있어요.</p>') + '</div>';
