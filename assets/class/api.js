@@ -6,7 +6,7 @@
 
   const CFG = {
     url: 'https://vbvtnmnodeoocbbjauap.supabase.co',
-    key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZidnRubW5vZGVvb2NiYmphdWFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk0OTQ0OTYsImV4cCI6MjA5NTA3MDQ5Nn0.dvuRrt3qw2Tya_QwGbcXrmGPdfDgI4xmgyH8UjU73Nc'
+    key: 'sb_publishable_ErWOtUHnPmpi-_895tj7ww_IwEZmAPN'
   };
 
   // 서버 오류 이름 → 화면에 보일 말
@@ -77,7 +77,7 @@
       res = await fetch(`${CFG.url}/rest/v1/rpc/${fn}`, {
         method: 'POST',
         signal: ctl ? ctl.signal : undefined,
-        headers: { apikey: CFG.key, Authorization: 'Bearer ' + CFG.key, 'Content-Type': 'application/json' },
+        headers: { apikey: CFG.key, 'Content-Type': 'application/json' },
         body: JSON.stringify(args || {})
       });
     } catch (e) {
@@ -108,7 +108,7 @@
     try {
       res = await fetch(`${CFG.url}/functions/v1/asi-ai`, {
         method: 'POST', signal: ctl ? ctl.signal : undefined,
-        headers: { apikey: CFG.key, Authorization: 'Bearer ' + CFG.key, 'Content-Type': 'application/json' },
+        headers: { apikey: CFG.key, 'Content-Type': 'application/json' },
         body: JSON.stringify(body || {})
       });
     } catch (e) { throw new ASIError(e && e.name === 'AbortError' ? 'timeout' : 'network', e && e.message); }
