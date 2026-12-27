@@ -81,8 +81,11 @@ hr{border:0;border-top:1px solid #dce7df;margin:20px 0}
 #chat-log{max-height:min(44dvh,420px);overflow:auto;background:#f1f6ef;border-radius:13px;padding:12px 14px;display:flex;flex-direction:column;gap:14px}
 .chat-turn p{margin:0;white-space:pre-wrap;color:var(--ink)}.chat-turn b{color:var(--green);margin-right:8px}.chat-a{background:white;border-radius:10px;padding:9px 12px;margin-top:6px!important}
 #chat-err:not(:empty){color:#a13917;font-weight:700;margin:10px 0 0;font-size:15px}#chat-dlg textarea{margin-top:12px}#chat-dlg .end{margin-top:10px}
+button:disabled{opacity:.55;cursor:default}.parts{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 16px}.parts button{font-size:14px;padding:8px 14px}.parts .sel{opacity:1}
+.city3d{position:relative;height:clamp(290px,50vh,440px);margin:10px 0;border-radius:13px;overflow:hidden;background:#e4efe9;display:grid;place-items:center}.city3d canvas{position:absolute;inset:0}
+.mine{background:#eff6ec;border-radius:13px;padding:14px 18px;margin:14px 0}.mine dt{font-size:14px}.mine dd{margin:0 0 8px}.mine dd:last-child{margin:0}#diagram p{margin:12px 0 0;font-weight:700}#diagram .flow{margin-top:7px}
 #cruise-wait{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:10px 14px;border-radius:12px;background:#f8f0e7;font-weight:700;font-size:15px}
-#cruise:disabled{cursor:default;gap:0;white-space:pre-wrap}
+#cruise:disabled{opacity:1;cursor:default;gap:0;white-space:pre-wrap}
 @media(max-width:580px){#cruise span{display:none}}
 @media(max-width:960px){
  .columns{grid-template-columns:1fr 1fr}.panel{padding:18px}.scrub{flex-wrap:wrap}.scrub output{display:block;flex-basis:100%}.wide{display:none}.hero{grid-template-columns:1.2fr 1fr;gap:3%}.logo span{display:none}.trail{font-size:14px}.actions button{padding:12px 14px}.numbers strong{font-size:21px}#route button{font-size:14px}

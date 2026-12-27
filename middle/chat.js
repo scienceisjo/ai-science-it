@@ -66,7 +66,7 @@
   }
   function start() { if (!running && !stopped && C.joined()) load(); }
 
-  const turnHTML = t => '<div class="chat-turn"><p class="chat-q"><b>나</b>' + esc(t.q) + '</p>'
+  const turnHTML = t => /^\[3D 만들기\]/.test(t.q || '') ? '<small>제안서로 3D 도시 초안을 만들었어요.</small>' : '<div class="chat-turn"><p class="chat-q"><b>나</b>' + esc(t.q) + '</p>'
     + (t.state === 'done' ? '<p class="chat-a"><b>AI</b>' + esc(t.a) + '</p>'
       : t.state === 'refused' ? '<small>AI가 이 질문에는 답하지 않았어요.</small>'
       : '<small>AI가 답을 쓰고 있어요.</small>') + '</div>';

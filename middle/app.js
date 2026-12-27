@@ -1,12 +1,12 @@
 'use strict';
 const $=q=>document.querySelector(q), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const titles=['배출량 읽기','에너지 비율','예상 다시 보기','AI 설명 확인','도시 제안서'];
-const times=[7,8,5,6,7], numbers=['①','②','③','④','⑤'];
+const times=[5,7,4,5,14], numbers=['①','②','③','④','⑤'];
 const unit='백만 톤', names={korea:'대한민국',world:'세계'};
 const choices=['증가했다','감소했다','거의 같았다'];
 const facts=['대한민국 연간 CO₂ 배출량은 1990년 250.5백만 톤에서 2024년 583.7백만 톤으로 증가했다.','같은 기간 대한민국의 화석 연료 비율은 85.1%에서 82.5%로 낮아졌다.'];
 const C=window.MiddleClass, personal='eco-mid1-v1', frame=$('#city'), sheet=$('#sheet');
-let key=personal, record, a, mode='home', idx=0, mapLoaded=false, mapFailed=false, place=false, region='korea', year=2024, amount=150, share=60, timer;
+let key=personal, record, a, mode='home', idx=0, mapLoaded=false, mapFailed=false, place=false, region='korea', year=2024, amount=150, share=60, timer, part=0, making=false, cityNote='';
 const empty=()=>({schema:'middle-nz-v1',updatedAt:null,level:'기본',done:titles.map(()=>false),answers:{},evidence:[],submittedAt:null});
 const deep=()=>record.level==='심화';
 const now=()=>new Date().toISOString();
@@ -34,6 +34,7 @@ function header(){
  stateLabel()
 }
 function page(name,html=''){
+ window.MiddleCity?.drop();
  mode=name;window.MiddleCruise?.reset();header();$('#field').hidden=name!=='map';$('#page').hidden=name==='map';$('#page').innerHTML=html;
  document.body.className='view-'+mode;nav();window.scrollTo(0,0);
  if(name!=='map')$('#page').focus({preventScroll:true});
@@ -132,11 +133,65 @@ function experiment(){
  <div class="barrow"><span>조절 후</span><div class="bar"><i style="width:${n/2}%"></i><i style="width:${(amount-n)/2}%"></i></div><b>${+n.toFixed(1)}</b></div>
  <div class="calc">화석 연료 사용량　${amount} × ${share} ÷ 100 = <b>${+n.toFixed(1)}</b></div>`
 }
-const policies=['태양광 발전 늘리기','대중교통 이용 늘리기','건물 단열 개선하기','고효율 전기 기기 보급하기'];
-const process=[['옥상에 태양광 설치','화석 연료 발전 일부 대체','발전에 쓰는 연료 감소'],['버스 노선 늘리기','자가용 이용 감소','수송 연료 절약'],['창문과 벽의 단열 강화','열의 이동 감소','냉난방 에너지 절약'],['조명을 LED로 교체','같은 밝기에 전기 사용 감소','발전 연료 절약 가능']];
+const places=['학교','주택과 아파트','상가와 사무실','도로와 정류장'];
+const policies=['태양광 발전 늘리기','대중교통 이용 늘리기','건물 단열 개선하기','고효율 전기 기기 보급하기','자전거길과 걷는 길 늘리기'];
+const process=[['옥상에 태양광 설치','화석 연료 발전 일부 대체','발전에 쓰는 연료 감소'],['버스 노선 늘리기','자가용 이용 감소','수송 연료 절약'],['창문과 벽의 단열 강화','열의 이동 감소','냉난방 에너지 절약'],['조명을 LED로 교체','같은 밝기에 전기 사용 감소','발전 연료 절약 가능'],['안전한 자전거길 만들기','가까운 거리의 자가용 이용 감소','수송 연료 절약']];
 function policyDiagram(){
- const i=policies.indexOf(a.policy);
- return i<0?'방법을 고르면 예상되는 변화를 볼 수 있어요.':`<b>예상되는 변화</b><ol class="flow">${process[i].map(x=>`<li>${x}</li>`).join('')}</ol>`
+ const chosen=[a.policy,a.policy2].filter(x=>policies.includes(x));
+ return chosen.length?`<b>예상되는 변화</b>${chosen.map(p=>`<p>${p}</p><ol class="flow">${process[policies.indexOf(p)].map(x=>`<li>${x}</li>`).join('')}</ol>`).join('')}`:'방법을 고르면 예상되는 변화를 볼 수 있어요.'
+}
+// 도시 제안서는 세 화면으로 나눈다: 방법 고르기 → 계획 쓰기 → 3D 초안 확인
+const parts=['방법 고르기','계획 쓰기','초안 확인'];
+const partFields=p=>[['place','policy','policy2'],deep()?['plan','reason','concern','limit']:['plan','reason','concern'],['cityCheck']][p];
+const blank=f=>!(Array.isArray(a[f])?a[f].length:String(a[f]||'').trim());
+const openPart=()=>{const p=[0,1].find(p=>partFields(p).some(blank));return p??2};
+const second=()=>radios('policy2',policies.filter(x=>x!==a.policy),'함께 하면 좋을 방법 한 가지');
+const cityPrompt=()=>[['먼저 바꿀 곳',a.place],['가장 먼저 할 방법',a.policy],['함께 할 방법',a.policy2],['구체적인 계획',a.plan],['배출량이 줄어드는 까닭',a.reason],['어려운 점과 해결 방법',a.concern]].map(([k,v])=>`[${k}] ${v||''}`).join('\n');
+const cityLegend='<p class="source">파란 판은 태양광, 두꺼운 흰 창틀은 단열 건물, 빨간 차로는 버스 전용, 초록 차로는 자전거길, 나무 화분이 있는 길은 걷는 길이에요. 끌어서 돌리고 휠이나 두 손가락으로 크게 볼 수 있어요.</p>';
+function cityState(){
+ const el=$('#city-state');if(!el)return;
+ const stale=a.city&&a.cityFrom!==cityPrompt();
+ el.textContent=making?'고른 장소와 방법으로 만든 초안이에요. AI가 제안서 글을 읽고 초안을 다시 만드는 중이에요.':
+  !a.city?'버튼을 누르면 내 제안서로 3D 도시 초안을 만들어요.':
+  stale?'초안을 만든 뒤에 제안서가 바뀌었어요. 다시 만들면 바뀐 내용으로 만들어요.':
+  cityNote||(a.cityBy==='ai'?'AI가 내 제안서를 읽고 만든 초안이에요. 제안서에 쓰지 않은 부분은 AI가 정해서 채웠어요.':'고른 장소와 방법으로 만든 초안이에요. 나머지는 기본 도시로 채웠어요.'+([a.policy,a.policy2].includes(policies[3])?' 고효율 전기 기기는 건물 안에 있어서 보이지 않아요.':''));
+ const b=$('[data-action="makecity"]');b.disabled=making;b.textContent=making?'만드는 중':a.city?'초안 다시 만들기':'3D 도시 초안 만들기'
+}
+function unsubmit(){const was=!!record.submittedAt;window.MiddleCruise?.hold();record.done[idx]=false;record.done[4]=false;record.submittedAt=null;return was}
+const viewing=()=>mode==='step'&&idx===4&&part===2;
+function putCity(text,by,from){Object.assign(a,{city:text,cityBy:by,cityFrom:from});if(record.done[4]){record.done[4]=false;record.submittedAt=null}save();if(viewing()){window.MiddleCity.show($('#city3d'),text);cityState();result();nav()}}
+async function makeCity(){
+ if(making)return;
+ const from=cityPrompt(),M=window.MiddleCity;
+ making=M.canAI();cityNote='';
+ putCity(JSON.stringify(M.fromChoices({place:a.place,first:a.policy,second:a.policy2})),'choice',from);
+ if(!making)return;
+ let text='';
+ try{text=await M.fromAI(from)}catch(e){cityNote=e.message}
+ making=false;
+ if(text)putCity(text,'ai',from);else if(viewing()){cityState();result()}
+}
+function proposal(){
+ if(part===0)return [
+  `<p class="eyebrow">제안서에 함께 담을 근거</p>${evidence()}<p>이 자료는 우리나라 전체의 변화예요. 우리 도시에 가장 효과적인 방법을 알아내려면 지역 자료도 필요해요.</p>
+  <div id="diagram">${policyDiagram()}</div>`,
+  `<h2>우리 도시에서는 무엇부터 바꿀까요?</h2>${radios('place',places,'먼저 바꿀 곳')}${radios('policy',policies,'가장 먼저 할 방법')}<div id="second">${second()}</div>`];
+ if(part===1)return [
+  `<p class="eyebrow">내가 고른 내용</p><h2>${esc(a.place)}</h2><p>${esc(a.policy)}　+　${esc(a.policy2)}</p><div id="diagram">${policyDiagram()}</div>
+  <hr>${evidence()}`,
+  `<h2>계획을 구체적으로 써 보세요.</h2>
+  ${writing('plan','어디에 무엇을 얼마나 만들거나 바꿀까요?','장소와 개수를 넣어 두 방법을 모두 설명하세요. 다음 화면에서 이 내용으로 3D 도시를 만들어요.')}
+  ${writing('reason','이 방법이 배출량을 줄이는 데 어떻게 도움이 될까요?','어디에서 어떤 연료나 에너지를 덜 쓰게 되는지 설명하세요.')}
+  ${writing('concern','실천할 때 어려운 점은 무엇이고, 어떻게 해결할까요?','비용, 공간, 불편한 점 가운데 하나를 골라 해결 방법과 함께 쓰세요.')}
+  ${deep()?writing('limit','심화　우리 도시에서 효과를 확인하려면 어떤 자료가 더 필요할까요?','자료의 이름과 필요한 이유를 적어 보세요.'):''}
+  <small>직접 생각해서 써 주세요. 붙여넣기는 할 수 없어요. 이름과 연락처 등 개인 정보는 적지 마세요.</small>`];
+ return [
+  `<div class="fig-title"><h3>내 제안서로 만든 3D 도시 초안</h3>${btn('makecity','3D 도시 초안 만들기','primary')}</div>
+  <p id="city-state" role="status"></p><div id="city3d" class="city3d"></div>${cityLegend}`,
+  `<h2>초안을 내 제안과 비교해 보세요.</h2>
+  <dl class="mine"><dt>먼저 바꿀 곳</dt><dd>${esc(a.place)}</dd><dt>방법</dt><dd>${esc(a.policy)}, ${esc(a.policy2)}</dd><dt>계획</dt><dd class="prose">${esc(a.plan)}</dd></dl>
+  ${writing('cityCheck','초안에 잘 나타난 점과 고치고 싶은 점을 하나씩 써 보세요.','초안에서 본 건물, 길, 시설을 넣어 쓰세요.')}
+  <small>계획을 고치고 싶으면 ‘이전’으로 돌아가 고친 뒤 초안을 다시 만들어 보세요.</small>`]
 }
 function evidence(){return `<div class="evidence">${facts.map((x,i)=>`<p><b>근거 ${i+1}</b>${x}</p>`).join('')}</div>`}
 function writing(id,label,hint){return `<label class="write">${label}<textarea name="${id}" maxlength="420" rows="3" placeholder="${hint}">${esc(a[id])}</textarea></label>`}
@@ -171,27 +226,28 @@ function panels(i){
   ${evidence()}<small>미리 작성한 예시입니다.</small>`,
   `<h2>두 문장을 따로 판단해 보세요.</h2>${radios('qa',['확인 가능','추가 자료 필요'],'가　배출량이 더 많다는 설명') }${radios('qb',['확인 가능','추가 자료 필요'],'나　가장 큰 원인이 자동차라는 설명')}
   ${radios('more',['교통 부문 배출량','발전·산업 등 다른 부문 배출량','자동차 등록 대수와 주행 거리','자동차 색상별 판매 순위'],'나를 검토하는 데 필요한 자료를 모두 고르세요.',true)}`];
- default:return [
-  `<p class="eyebrow">제안서에 함께 담을 근거</p>${evidence()}<p>이 자료는 우리나라 전체의 변화예요. 우리 도시에 가장 효과적인 방법을 알아내려면 지역 자료도 필요해요.</p>
-  <div id="diagram">${policyDiagram()}</div>`,
-  `<h2>우리 도시에서는 무엇부터 바꿀까요?</h2>${radios('policy',policies,'도시에서 실천할 방법 한 가지')}
-  ${writing('reason','선택한 방법이 배출량을 줄이는 데 어떻게 도움이 될까요?','어디에서 어떤 연료나 에너지를 덜 쓰게 되는지 한 문장으로 설명하세요.')}
-  ${deep()?writing('limit','심화　우리 도시에서 효과를 확인하려면 어떤 자료가 더 필요할까요?','자료의 이름과 필요한 이유를 적어 보세요.'):''}
-  <small>이름과 연락처 등 개인 정보는 적지 마세요.</small>`]
+ default:return proposal()
  }
 }
 
 function step(i){
  if(!Number.isInteger(i)||i<0||i>4)return;
  if(i>next()){note('먼저 '+(next()+1)+'번 '+titles[next()]+' 활동을 기록해 주세요.');return}
- idx=i;region='korea';year=2024;
+ idx=i;region='korea';year=2024;if(i===4)part=openPart();
+ drawStep()
+}
+function drawStep(){
+ const i=idx;
  const [view,quiz]=panels(i);
  page('step',`<div class="lesson"><div class="section-title"><h1><span>0${i+1}</span> ${titles[i]}</h1><small>${record.level}　/　${times[i]}분</small></div>
+ ${i===4?`<div class="parts">${parts.map((x,p)=>btn('part'+p,(p+1)+' '+x,p===part?'sel':'',p>openPart()?'disabled':p===part?'aria-current="step"':'')).join('')}</div>`:''}
  <div class="columns"><section class="panel figure">${view}</section><form class="panel task">${quiz}
- <div id="result" aria-live="polite"></div></form></div></div>`);result()
+ <div id="result" aria-live="polite"></div></form></div></div>`);result();
+ if(viewing()){window.MiddleCity.show($('#city3d'),a.city);cityState()}
 }
 function result(){
  const done=record.done[idx],last=idx===4;
+ if(last&&part<2){$('#result').innerHTML=`<div class="end">${part?btn('part0','← 이전'):'<small>답을 고른 뒤 다음으로 가세요.</small>'}${btn('partnext','다음 →','primary')}</div>`;return}
  $('#result').innerHTML=done?`<div class="feedback"><strong>${last?'제안서를 완성했어요.':'기록을 저장했어요.'}</strong><p>${[
  '우리나라 배출량은 250.5에서 583.7백만 톤으로 늘었어요.'+(deep()?' 2018년 670.2백만 톤과 비교하면 줄었어요. 비교의 시작 연도가 중요해요.':''),
  '화석 연료 비율은 2.6%포인트 낮아졌어요. 가상 도시의 화석 연료 사용량은 80에서 90으로 늘었어요.',
@@ -199,14 +255,20 @@ function result(){
  '가는 그래프에서 확인돼요. 나를 검토하려면 자동차 이용과 관련된 자료를 살펴보고 교통 외에 다른 부문의 배출량 변화도 비교해야 해요.',
  '제안한 방법과 그 이유를 친구에게 설명해 보세요.'][idx]}</p></div>
  <div class="end">${btn('map','맵으로')}${btn(last?'report':'step'+(idx+1),last?'제안서 보기 →':'다음 활동 →','primary')}</div>`:
- `<div class="end"><small>${last?'두 근거가 자동으로 포함됩니다.':'답을 고른 뒤 저장하세요.'}</small>${btn('save',last?'제안서 제출':'기록 저장','primary')}</div>`
+ `<div class="end"><small>${last?'두 근거가 자동으로 포함됩니다.':'답을 고른 뒤 저장하세요.'}</small>${last?btn('part1','← 이전'):''}${btn('save',last?'제안서 제출':'기록 저장','primary',last&&making?'disabled':'')}</div>`
 }
-const stepFields=i=>[deep()?['co2','extra']:['co2'],['mix','amount'],['keep','why'],['qa','qb','more'],deep()?['policy','reason','limit']:['policy','reason']][i];
+const stepFields=i=>[deep()?['co2','extra']:['co2'],['mix','amount'],['keep','why'],['qa','qb','more'],[0,1,2].flatMap(partFields)][i];
+function missing(fields){
+ const f=fields.find(blank);if(!f)return false;
+ note('아직 답하지 않은 항목이 있어요.');$('[name="'+f+'"]')?.focus();return true
+}
 function complete(){
- let fields=stepFields(idx);
- for(const f of fields)if(!(Array.isArray(a[f])?a[f].length:String(a[f]||'').trim())){
-  note('아직 답하지 않은 항목이 있어요.');$('[name="'+f+'"]').focus();return
+ if(idx===4){
+  if(making)return note('AI가 초안을 만들고 있어요. 끝나면 제출할 수 있어요.');
+  if(openPart()<2){part=openPart();drawStep();missing(partFields(part));return}
+  if(!a.city)return note('먼저 3D 도시 초안을 만들어 보세요.')
  }
+ if(missing(stepFields(idx)))return;
  record.done[idx]=true;
  if(idx<2)record.evidence=facts.slice(0,Math.max(record.evidence.length,idx+1));
  if(idx===4)record.submittedAt=now();
@@ -214,13 +276,16 @@ function complete(){
 }
 function report(){
  page('report',`<article class="paper"><p class="eyebrow">NET ZERO CITY　 /　 ${record.level}　 /　 1차시</p>
- <h1>우리 도시의 CO₂ 줄이기 제안서</h1><h2>${esc(a.policy)}</h2><p class="prose">${esc(a.reason)}</p>
+ <h1>우리 도시의 CO₂ 줄이기 제안서</h1><h2>${esc([a.place,a.policy].filter(Boolean).join(' · '))}</h2>${a.policy2?`<p>함께 할 방법　${esc(a.policy2)}</p>`:''}
+ ${[['구체적인 계획',a.plan],['배출량이 줄어드는 까닭',a.reason],['어려운 점과 해결 방법',a.concern]].map(([k,v])=>v?`<h3>${k}</h3><p class="prose">${esc(v)}</p>`:'').join('')}
+ ${a.city?`<h3>3D 도시 초안</h3><div id="city3d" class="city3d"></div>${cityLegend}<p class="prose">${esc(a.cityCheck)}</p>`:''}
  ${deep()?`<h3>효과를 확인하는 데 필요한 자료</h3><p class="prose">${esc(a.limit)}</p>`:''}
  <h3>비교한 두 근거</h3>${evidence()}
  <h3>내 생각의 변화</h3><p>처음 예상　${esc(a.predict)}　 /　 ${esc(a.keep)}</p><p>${esc(a.why)}</p>
  <h3>AI 설명을 검토할 때 필요한 자료</h3><p>${esc((a.more||[]).join(' · '))}</p>
  <hr><small>${C?.joined()?'위쪽에 표시된 전송 상태를 확인하세요.':'내 기기에 저장했어요. 선생님께 제출하려면 기록 파일을 전달하세요.'}</small>
- <div class="actions">${btn('file','기록 파일 받기','primary')}${btn('print','인쇄 · PDF')}${btn('step4','수정하기')}${btn('map','맵으로')}</div></article>`)
+ <div class="actions">${btn('file','기록 파일 받기','primary')}${btn('print','인쇄 · PDF')}${btn('step4','수정하기')}${btn('map','맵으로')}</div></article>`);
+ if(a.city)window.MiddleCity.show($('#city3d'),a.city)
 }
 function download(){
  const url=URL.createObjectURL(new Blob([JSON.stringify({...record,updatedAt:record.updatedAt||now()},null,2)],{type:'application/json'})),link=document.createElement('a');
@@ -230,6 +295,8 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-action]');if(!b)return;
  const act=b.dataset.action;
  if(sheet.open&&act!=='file')sheet.close();
+ if(act==='partnext'){if(!missing(partFields(part))){part++;drawStep()}return}
+ if(act.startsWith('part')){part=Math.min(Number(act.slice(4)),openPart());drawStep();return}
  if(act.startsWith('step'))return step(Number(act.slice(4)));
  if(act.startsWith('level')){
   const v=act==='level0'?'기본':'심화';
@@ -253,6 +320,7 @@ document.addEventListener('click',e=>{
  case 'account':account();break;
  case 'cruise':window.MiddleCruise?.toggle();break;
  case 'cruisehold':window.MiddleCruise?.hold();break;
+ case 'makecity':makeCity();break;
  case 'chat':window.MiddleChat?.open();break;
  case 'reset':if(confirm('이 기기에 저장한 개인 활동을 모두 지울까요?')){localStorage.removeItem(personal);location.reload()}break;
  case 'start':predict();break;
@@ -278,12 +346,20 @@ document.addEventListener('input',e=>{
  }
  if(!el.name)return;
  a[el.name]=el.type==='checkbox'?Array.from(document.querySelectorAll('input[name="more"]:checked'),n=>n.value):el.value;
- if(el.name==='policy')$('#diagram').innerHTML=policyDiagram();
- if(record.done[idx]){const submitted=!!record.submittedAt;window.MiddleCruise?.hold();record.done[idx]=false;record.done[4]=false;record.submittedAt=null;result();nav();if(submitted&&idx!==4)note('수정한 답을 저장한 뒤 ⑤에서 제안서를 다시 제출하세요.')}
+ if(el.name==='policy'){if(a.policy2===a.policy)delete a.policy2;$('#second').innerHTML=second()}
+ if(el.name==='policy'||el.name==='policy2')$('#diagram').innerHTML=policyDiagram();
+ if(record.done[idx]){const submitted=unsubmit();result();nav();if(submitted&&idx!==4)note('수정한 답을 저장한 뒤 ⑤에서 제안서를 다시 제출하세요.')}
  save()
 });
+// 자기 생각을 쓰는 칸에는 붙여넣기와 끌어다 놓기를 막는다. 자판의 클립보드 단추처럼 긴 글이 한꺼번에 들어오는 것도 막는다. AI 대화 창은 막지 않는다
+function noPaste(e){
+ if(!e.target.closest?.('#page textarea'))return;
+ if(e.type==='beforeinput'&&!['insertFromPaste','insertFromDrop','insertFromPasteAsQuotation'].includes(e.inputType)&&!(e.inputType==='insertText'&&(e.data||'').length>=20))return;
+ e.preventDefault();note('붙여넣기는 할 수 없어요. 내 생각을 직접 써 주세요.')
+}
+for(const t of ['paste','drop','beforeinput'])document.addEventListener(t,noPaste,true);
 // AI 대화(chat.js)에 보낼 지금 화면: 활동 이름, 화면의 문항, 고르거나 쓴 답, 담은 근거. 별명과 출석 번호는 넣지 않는다
-const chatNames={predict:'처음 예상(2024년 배출량은 1990년보다)',co2:'2024년 배출량(1990년과 비교)',extra:'2024년 배출량(2018년과 비교)',mix:'우리나라 화석 연료 비율 변화',amount:'가상 도시 화석 연료 사용량',keep:'처음 생각 유지 또는 수정',why:'두 결과가 함께 나타날 수 있는 이유',qa:'가 설명 판단',qb:'나 설명 판단',more:'나를 검토하는 데 필요한 자료',policy:'도시에서 실천할 방법',reason:'배출량을 줄이는 데 도움이 되는 까닭',limit:'효과를 확인하는 데 더 필요한 자료'};
+const chatNames={predict:'처음 예상(2024년 배출량은 1990년보다)',co2:'2024년 배출량(1990년과 비교)',extra:'2024년 배출량(2018년과 비교)',mix:'우리나라 화석 연료 비율 변화',amount:'가상 도시 화석 연료 사용량',keep:'처음 생각 유지 또는 수정',why:'두 결과가 함께 나타날 수 있는 이유',qa:'가 설명 판단',qb:'나 설명 판단',more:'나를 검토하는 데 필요한 자료',place:'먼저 바꿀 곳',policy:'가장 먼저 할 방법',policy2:'함께 할 방법',plan:'구체적인 계획',concern:'어려운 점과 해결 방법',cityCheck:'3D 초안에서 잘 나타난 점과 고칠 점',reason:'배출량을 줄이는 데 도움이 되는 까닭',limit:'효과를 확인하는 데 더 필요한 자료'};
 function chatContext(){
  const text=el=>el.textContent.replace(/\s+/g,' ').trim();
  const line=k=>{const v=a[k],s=Array.isArray(v)?v.join(', '):String(v||'').trim();return s?chatNames[k]+': '+s:''};

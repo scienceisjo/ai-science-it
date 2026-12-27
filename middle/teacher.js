@@ -4,7 +4,7 @@
   const {esc, rpc, normCode} = window.ASI;
   const {prefix, schema, valid, check, room, cruiseRef} = window.MiddleClass;
   const steps = ['배출량 읽기','에너지 비율','예상 다시 보기','AI 설명 확인','도시 제안서'];
-  const fields = {policy:'제안한 정책', evidence:'선택한 근거', reason:'근거와 정책의 연결',predict:'처음 예상',co2:'배출량 변화',mix:'화석연료 비율',amount:'가상 실험 사용량',keep:'예상 유지 또는 수정',why:'판단한 이유',qa:'AI 설명 ①',qb:'AI 설명 ②',more:'추가로 필요한 자료',limit:'더 확인할 점',extra:'기간 비교'};
+  const fields = {place:'먼저 바꿀 곳', policy:'제안한 정책', policy2:'함께 할 정책', plan:'구체적인 계획', evidence:'선택한 근거', reason:'근거와 정책의 연결', concern:'어려운 점과 해결 방법', cityCheck:'3D 초안에서 잘 나타난 점과 고칠 점',predict:'처음 예상',co2:'배출량 변화',mix:'화석연료 비율',amount:'가상 실험 사용량',keep:'예상 유지 또는 수정',why:'판단한 이유',qa:'AI 설명 ①',qb:'AI 설명 ②',more:'추가로 필요한 자료',limit:'더 확인할 점',extra:'기간 비교'};
   const groupSchema = schema + '-class';
   const list = Object.keys(fields);
   // view: progress 진행 상황, answers 답변 모아보기, chats 학생 AI 대화(2026-12-21)
@@ -133,7 +133,7 @@
     const head = (chatData.error ? '<p class="warning">'+esc(chatData.error)+'</p>' : '')
       + '<p class="chat-total">'+(source === '예시' ? '예시 대화입니다. ' : '')+'이 수업에서 학생 '+n(tot.students)+'명이 질문 '+n(tot.count)+'개를 보냈습니다.'
       + (session ? ' AI 사용량은 입력 '+n(tot.tokens_in)+'토큰, 출력 '+n(tot.tokens_out)+'토큰입니다.' : '')+'</p>';
-    const body = list.map(t => '<tr><th scope="row">'+esc(who(t))+'</th><td class="where">'+(Number.isInteger(t.step) && steps[t.step] ? (t.step+1)+'. '+steps[t.step] : '—')+'</td>'
+    const body = list.map(t => '<tr><th scope="row">'+esc(who(t))+'</th><td class="where">'+(/^\[3D 만들기\]/.test(t.q || '') ? '5. 도시 제안서' : Number.isInteger(t.step) && steps[t.step] ? (t.step+1)+'. '+steps[t.step] : '—')+'</td>'
       + '<td class="answer">'+esc(t.q)+'</td><td class="answer">'+(t.state === 'done' ? esc(t.a)
         : '<small>'+(t.state === 'refused' ? 'AI가 답하지 않은 질문입니다.' : 'AI의 답을 기다리는 중입니다.')+'</small>')+'</td>'
       + '<td>'+esc(when(t.at))+'</td><td><button type="button" data-del="'+esc(t.id)+'">지우기</button></td></tr>').join('');
@@ -223,6 +223,9 @@
       if (n >= 5) Object.assign(answers,i === 0 ?
         {policy:'태양광 발전 늘리기',reason:'화석연료 비율이 여전히 높아요. 학교 옥상에서 전기를 생산해 화석연료 발전을 일부 대체하면 좋겠어요.'} :
         {policy:'대중교통 이용 늘리기',reason:'배출량이 1990년보다 늘었어요. 승용차 대신 버스를 타면 휘발유 사용량을 줄일 수 있어요.'});
+      if (n >= 5) Object.assign(answers,i === 0 ?
+        {place:'학교',policy2:'건물 단열 개선하기',plan:'학교 옥상 두 곳에 태양광 판을 놓고 교실 창문을 이중창으로 바꿔요.',concern:'설치비가 많이 들어요. 한 동씩 나누어 설치하면 부담을 줄일 수 있어요.',cityCheck:'학교 지붕의 태양광은 잘 나타났어요. 운동장 옆에 나무를 더 심고 싶어요.'} :
+        {place:'도로와 정류장',policy2:'자전거길과 걷는 길 늘리기',plan:'큰길 두 곳에 버스 전용 차로를 만들고 학교 앞에 자전거길을 놓아요.',concern:'차로가 줄어 길이 막힐 수 있어요. 출근 시간에 버스를 더 자주 다니게 해요.',cityCheck:'버스 차로는 잘 보여요. 정류장을 학교 가까이에 두고 싶어요.'});
       if (i === 2) Object.assign(answers,{extra:'감소했다',limit:'승용차를 버스로 바꾸면 얼마나 줄일 수 있는지 알려면 승용차 배출량부터 알아야 해요.',more:['교통 부문 배출량','발전·산업 등 다른 부문 배출량','자동차 등록 대수와 주행 거리']});
       return {id:i+1,data:{schema,updatedAt:now,level:i===2 ? '심화' : '기본',done:steps.map((_,j)=>j<n),answers,
         evidence:['대한민국 CO₂ 배출량 1990년 250.5 → 2024년 583.7백만 톤','대한민국 화석 연료 비율 1990년 85.1% → 2024년 82.5%'].slice(0,n),
