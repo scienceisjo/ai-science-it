@@ -143,7 +143,7 @@
       + '<label class="switch"><input type="checkbox" id="sw-lock"> 이동 잠금</label>'
       + '<span class="group" id="peer-mode" title="학생 지도에 같은 차시 친구 캐릭터를 보여 줘요. 머리 위 이름표를 이름·학번으로 고르거나 끌 수 있어요."><span class="lbl">친구 캐릭터</span>' + [['name', '이름'], ['no', '학번'], ['off', '끔']].map(([v, t]) => '<button type="button" data-peers="' + v + '" aria-pressed="false">' + t + '</button>').join('') + '</span>'
       + (P.gallery && P.gallery.length ? '<span class="group" id="gallery-ctl" title="열면 학생들이 친구의 카드 한 장을 보고 질문 한 줄을 남길 수 있어요. 오간 질문은 「질문 보기」에 모두 나와요."><span class="lbl">갤러리</span><button type="button" id="gallery-toggle" aria-pressed="false">열기</button><button type="button" id="gallery-notes">질문 보기</button></span>' : '')
-      + '<span class="group" id="chat-ctl" title="열면 학생 화면 위쪽에 「AI 대화」 버튼이 생겨요. AI는 답을 대신 써 주지 않고 질문으로 되물어요. 학생이 나눈 대화는 「대화 보기」에 모두 나와요."><span class="lbl">AI 대화</span><button type="button" id="chat-toggle" aria-pressed="false">열기</button>'
+      + '<span class="group" id="chat-ctl" title="열면 학생 화면 위쪽에 「AI 대화」 버튼이 생겨요.' + (chat3d() ? ' 4차시 4단계와 5단계의 「3D 만들기」도 함께 켜져요.' : '') + ' AI는 답을 대신 써 주지 않고 질문으로 되물어요. 학생이 나눈 대화는 「대화 보기」에 모두 나와요."><span class="lbl">' + (chat3d() ? 'AI 대화, 3D 만들기' : 'AI 대화') + '</span><button type="button" id="chat-toggle" aria-pressed="false">열기</button>'
       + '<label class="chat-limit">한 시간에 <select id="chat-limit">' + [5, 10, 20, 30, 60].map(n => '<option value="' + n + '"' + (n === 20 ? ' selected' : '') + '>' + n + '번</option>').join('') + '</select></label><button type="button" id="chat-view">대화 보기</button></span>'
       + '<span class="group"><span class="lbl">타이머</span><span class="timer-left" id="timer-left"></span>' + [5, 10, 15].map(m => '<button type="button" data-timer="' + m + '">' + m + '분</button>').join('') + '<button type="button" data-timer="0" id="timer-off">끄기</button></span>'
       + '<span class="group"><span class="lbl">공지</span><input type="text" id="notice-in" maxlength="200" placeholder="학생 화면 위쪽에 한 줄"><button type="button" id="notice-send">올리기</button><button type="button" id="notice-clear">내리기</button></span>'
@@ -490,12 +490,14 @@
 
   // ---------- 학생 AI 대화(2026-12-09) ----------
   // 열면 학생 화면에 「AI 대화」 버튼이 생긴다. 지침과 횟수 제한은 서버(Edge Function asi-ai, chat-20261209.sql)가 맡는다.
+  // 넷제로 4차시의 「3D 도시 만들기」도 이 열림을 쓴다(2026-12-27: 스위치 이름과 안내에 적음)
+  const chat3d = () => P.id === 'netzero';
   async function toggleChat() {
     const live = (ov && ov.live) || {}, on = !(live.chat && live.chat.on), limit = +$('#chat-limit').value || 20;
     await setLive({ chat: on ? { on: true, limit } : { on: false } });
     const now = ov && ov.live && ov.live.chat;
     if (on && !(now && now.on)) toast('AI 대화는 학급 서버에 AI 대화 추가분(SQL)을 실행한 뒤에 쓸 수 있어요.');
-    else toast(on ? 'AI 대화를 열었어요. 학생 화면 위쪽에 「AI 대화」 버튼이 떠요.' : 'AI 대화를 닫았어요.');
+    else toast(on ? 'AI 대화를 열었어요. 학생 화면 위쪽에 「AI 대화」 버튼이 떠요.' + (chat3d() ? ' 4차시 「3D 만들기」도 쓸 수 있어요.' : '') : chat3d() ? 'AI 대화와 3D 만들기를 닫았어요.' : 'AI 대화를 닫았어요.');
   }
   function openChatLog() {
     const d = $('#dlg');

@@ -34,6 +34,9 @@
   }
   return null;
  }
+ // 심플 데이터 탐구에서는 3D 결과를 앱 안에서 만든다(S.city3d). 예전 판의 GLB 파일(S.model)은 요구하지 않는다(2026-12-27)
+ const simpleFlow=()=>!!(window.NZSimple&&NZSimple.active);
+ const aiModelDone=()=>simpleFlow()?!!(S.city3d&&S.city3d.layout):!!S.model;
  function finalIssue(l,requireAI=true){
   if(window.NZSimple&&NZSimple.active){for(let s=0;s<5;s++){const e=NZSimple.gate(S.simple,l,s);if(e)return e}return null}
   for(let s=0;s<5;s++){const e=stepIssue(l,s);if(e)return e}
@@ -81,7 +84,7 @@
  }
  function refreshProgress(){
   document.querySelectorAll('[data-learning-status]').forEach(el=>{const issue=stepIssue(S.lesson,+el.dataset.learningStatus);el.textContent=issue?'보완 필요':'기록 있음';el.classList.toggle('record-ready',!issue)});
-  const state=document.getElementById('learning-completion-state');if(state)state.textContent='핵심 학습 기록: '+(!finalIssue(3,false)?'작성 완료':'작성 중')+' · AI 생성 모델 검증: '+(S.model&&!finalIssue(3)?'작성 완료':'미완료');
+  const state=document.getElementById('learning-completion-state');if(state)state.textContent='핵심 학습 기록: '+(!finalIssue(3,false)?'작성 완료':'작성 중')+' · AI 생성 모델 검증: '+(aiModelDone()&&!finalIssue(3)?'작성 완료':'미완료');
  }
  const previousAnswer=answer;
  answer=function(k,v){previousAnswer(k,v);queueMicrotask(refreshProgress)};
@@ -123,7 +126,7 @@
   if(INQUIRY_PAGE){
    $('#deliverable').textContent='활동 결과: '+curriculum.lessons[S.lesson].output;
    if(S.steps[S.lesson]<4){const b=document.createElement('button');b.type='button';if(typeof classMode==='function'&&classMode()){b.id='class-to-map';b.innerHTML='기록하고 맵으로';$('#next').innerHTML='기록하고 다음 탐구로 <i data-lucide="arrow-right"></i>'}else{b.id='learning-next-data';b.innerHTML='다음 자료 <i data-lucide="arrow-right"></i>'}$('.actions').append(b)}
-   if(S.lesson===3&&S.steps[3]===4){const b=document.createElement('button');b.id='learning-core-save';b.innerHTML='<i data-lucide="save"></i> 작성한 활동 저장';$('.actions').prepend(b);$('#next').innerHTML='AI 3D 검증까지 완료 <i data-lucide="check"></i>'}
+   if(S.lesson===3&&S.steps[3]===4&&!simpleFlow()){const b=document.createElement('button');b.id='learning-core-save';b.innerHTML='<i data-lucide="save"></i> 작성한 활동 저장';$('.actions').prepend(b);$('#next').innerHTML='AI 3D 검증까지 완료 <i data-lucide="check"></i>'}
    applyBaseline();refreshProgress();
    const optional=$('.council-invite');if(optional){const details=document.createElement('details');details.className='learning-optional';details.innerHTML='<summary>선택 활동 · 시민 설계회의</summary>';optional.replaceWith(details);details.append(optional)}
   }
@@ -135,7 +138,7 @@
  render=function(){document.querySelectorAll('#learning-next-data,#class-to-map,#learning-core-save').forEach(el=>el.remove());decoratedRender()};
  async function completion(l,core=false){
   flushLearningInputs();const e=finalIssue(l,!core);if(e)return showCruiseRequirement(e);
-  if(l===3&&!core){try{if(!await modelRead())return showCruiseRequirement({step:3,message:'이 기기에 모델 파일이 없습니다. GLB를 다시 가져오거나 작성한 활동만 저장하세요.'})}catch{return showCruiseRequirement({step:3,message:'모델 저장소를 확인하지 못했습니다. 파일을 다시 확인해 주세요.'})}}
+  if(l===3&&!core&&!simpleFlow()){try{if(!await modelRead())return showCruiseRequirement({step:3,message:'이 기기에 모델 파일이 없습니다. GLB를 다시 가져오거나 작성한 활동만 저장하세요.'})}catch{return showCruiseRequirement({step:3,message:'모델 저장소를 확인하지 못했습니다. 파일을 다시 확인해 주세요.'})}}
   if(core){answer('l4coreSavedAt',new Date().toISOString());log('core_learning_recorded',{contentVersion:version,aiModelVerified:false})}
   else {const newly=!S.done[l];S.done[l]=true;if(l===3)answer('l4coreSavedAt',new Date().toISOString());if(newly)log('lesson_completed',{contentVersion:version});}
   if(l===0&&S.mapReturn)S.mapReturn.pendingScene='first-record-next-question';save();
@@ -189,7 +192,7 @@
   template.content.querySelectorAll('p').forEach(p=>{if(internal.has(p.querySelector('b')?.textContent))p.remove()});
   const experiment=template.content.querySelectorAll('section')[2];
   if(experiment){const table=document.createElement('div');table.innerHTML=trialComparison()+'<p>비교 기준·예상 수정 이력·보관한 실험 묶음은 함께 내보낸 기록 JSON에서 확인합니다. 표의 결과는 실측 부하에 가정을 적용한 계산이며 실제 기술 성능 인증이 아닙니다.</p>';experiment.append(table)}
-  return template.innerHTML+'<section><h2>활동 작성 현황</h2><p>활동 버전 '+version+' · 자동 과학 채점이 아닙니다.</p>'+curriculum.lessons.map((l,i)=>'<p><b>'+(i+1)+'차시 '+esc(l.question)+'</b><br>'+l.steps.map((s,j)=>esc(s.name)+': '+(stepIssue(i,j)?'보완 필요':'기록 있음')).join(' / ')+'</p>').join('')+'<p>4차시 핵심 기록: '+(!finalIssue(3,false)?'작성 완료':'보완 필요')+'<br>AI 생성 모델 검증: '+(S.model&&!finalIssue(3)?'작성 완료':'미완료')+'</p><p>기본 모형 검토를 실제 AI 검증으로 간주하지 않습니다. 서버 미연결 공개판의 기록으로 AI 처치 효과를 입증할 수 없습니다.</p></section>';
+  return template.innerHTML+'<section><h2>활동 작성 현황</h2><p>활동 버전 '+version+' · 자동 과학 채점이 아닙니다.</p>'+curriculum.lessons.map((l,i)=>'<p><b>'+(i+1)+'차시 '+esc(l.question)+'</b><br>'+l.steps.map((s,j)=>esc(s.name)+': '+(stepIssue(i,j)?'보완 필요':'기록 있음')).join(' / ')+'</p>').join('')+'<p>4차시 핵심 기록: '+(!finalIssue(3,false)?'작성 완료':'보완 필요')+'<br>AI 생성 모델 검증: '+(aiModelDone()&&!finalIssue(3)?'작성 완료':'미완료')+'</p><p>기본 모형 검토를 실제 AI 검증으로 간주하지 않습니다. 서버 미연결 공개판의 기록으로 AI 처치 효과를 입증할 수 없습니다.</p></section>';
  };
  const priorBoot=boot;
  boot=async function(){
