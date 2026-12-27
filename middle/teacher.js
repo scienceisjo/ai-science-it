@@ -2,14 +2,14 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const {esc, rpc, normCode} = window.ASI;
-  const {prefix, schema, valid, check, room} = window.MiddleClass;
+  const {prefix, schema, valid, check, room, cruiseRef} = window.MiddleClass;
   const steps = ['배출량 읽기','에너지 비율','예상 다시 보기','AI 설명 확인','도시 제안서'];
   const fields = {policy:'제안한 정책', evidence:'선택한 근거', reason:'근거와 정책의 연결',predict:'처음 예상',co2:'배출량 변화',mix:'화석연료 비율',amount:'가상 실험 사용량',keep:'예상 유지 또는 수정',why:'판단한 이유',qa:'AI 설명 ①',qb:'AI 설명 ②',more:'추가로 필요한 자료',limit:'더 확인할 점',extra:'기간 비교'};
   const groupSchema = schema + '-class';
   const list = Object.keys(fields);
   // view: progress 진행 상황, answers 답변 모아보기, chats 학생 AI 대화(2026-12-21)
   let rows = [], session, polling = false, view = 'progress', source = '';
-  let chatLive = null, chatData = null, chatBusy = false, chatPick = '';
+  let chatLive = null, chatData = null, chatBusy = false, cruiseLive = null, cruiseBusy = false, chatPick = '';
   const alias = i => '학생 ' + String(i + 1).padStart(2,'0');
   const label = (r,i) => $('showNames').checked && r.name ? r.name : alias(i);
   function value(d,k) {
@@ -32,7 +32,7 @@
     $('chats').hidden = !chatReady();
     $('question').hidden = !answers;
     $('chatWho').hidden = $('chatNote').hidden = !chats;
-    drawBar();
+    drawBar(); drawCruise();
     if (chats) return drawChats();
     const key = $('field').value;
     const heads = ['학생','과정',...(answers ? [fields[key]] : steps),'제출'];
@@ -69,6 +69,7 @@
     try {
       const o = await rpc('asi_teacher_overview',{p_tok:session.token});
       chatLive = o?.live?.chat || {on:false};
+      if (!cruiseBusy) cruiseLive = o?.live?.screen?.ref === cruiseRef;
     } catch {}   // 상태를 확인하지 못하면 마지막 상태를 그대로 둔다
   }
   async function setChat(patch) {
@@ -81,6 +82,30 @@
       else notify(patch.on ? 'AI 대화를 열었습니다. 학생 화면 위쪽에 「AI 대화」 버튼이 15초 안에 나타납니다.' : 'AI 대화를 닫았습니다.');
     } catch (e) { notify('AI 대화 설정 실패 · '+e.message,true); }
     finally { chatBusy = false; drawBar(); }
+  }
+  // ---------- 크루즈 모드(2026-12-27) ----------
+  // 켜면 수업에 참여한 모든 학생이 크루즈 모드가 되고 학생은 끌 수 없다(학생 화면은 3초마다 확인, 나중에 들어온 학생도 같다).
+  // 서버의 수업 상태 screen 칸을 빌려 쓴다. 중학교 앱은 이 칸을 다른 데 쓰지 않는다.
+  function drawCruise() {
+    $('cruisebar').hidden = !chatReady();
+    $('cruiseState').textContent = !session ? '예시 수업에서는 크루즈 모드를 켤 수 없습니다.'
+      : cruiseLive == null ? '크루즈 모드 상태를 확인하는 중입니다.'
+      : cruiseLive ? '크루즈 모드가 켜져 있습니다. 모든 학생이 다음 장소로 자동으로 이동하고, 학생은 끌 수 없습니다.'
+      : '크루즈 모드가 꺼져 있습니다. 켜면 모든 학생이 다음 장소까지 자동으로 걸어가 활동 화면을 엽니다. 답은 학생이 직접 고르고 저장합니다.';
+    $('cruiseToggle').textContent = cruiseLive ? '크루즈 모드 끄기' : '크루즈 모드 켜기';
+    $('cruiseToggle').className = cruiseLive ? '' : 'primary';
+    $('cruiseToggle').disabled = !session || cruiseLive == null || cruiseBusy;
+  }
+  async function setCruise(on) {
+    if (!session || cruiseBusy) return;
+    cruiseBusy = true; drawCruise();
+    try {
+      const r = await rpc('asi_teacher_live',{p_tok:session.token,p_patch:{screen:on ? {kind:'notice',ref:cruiseRef,page:0,text:''} : null}});
+      cruiseLive = r?.live?.screen?.ref === cruiseRef;
+      if (cruiseLive !== on) notify('크루즈 모드를 바꾸지 못했습니다. 다시 눌러 주세요.',true);
+      else notify(on ? '크루즈 모드를 켰습니다. 학생 화면에 몇 초 안에 적용됩니다.' : '크루즈 모드를 껐습니다. 학생이 직접 움직입니다.');
+    } catch (e) { notify('크루즈 모드 설정 실패 · '+e.message,true); }
+    finally { cruiseBusy = false; drawCruise(); }
   }
   async function loadChats() {
     if (!session) return;
@@ -279,6 +304,7 @@
   };
   $('chatStudent').onchange = e => { chatPick = e.target.value; render(); };
   $('results').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (b) deleteChat(b.dataset.del); });
+  $('cruiseToggle').onclick = () => setCruise(!cruiseLive);
   $('chatToggle').onclick = () => setChat(chatLive?.on ? {on:false} : {on:true,limit:+$('chatLimit').value || 20});
   $('chatLimit').onchange = () => { if (chatLive?.on) setChat({on:true,limit:+$('chatLimit').value || 20}); };
   $('openFiles').onclick = () => $('files').click();

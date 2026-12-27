@@ -6,7 +6,7 @@ const unit='백만 톤', names={korea:'대한민국',world:'세계'};
 const choices=['증가했다','감소했다','거의 같았다'];
 const facts=['대한민국 연간 CO₂ 배출량은 1990년 250.5백만 톤에서 2024년 583.7백만 톤으로 증가했다.','같은 기간 대한민국의 화석 연료 비율은 85.1%에서 82.5%로 낮아졌다.'];
 const C=window.MiddleClass, personal='eco-mid1-v1', frame=$('#city'), sheet=$('#sheet');
-let key=personal, record, a, mode='home', idx=0, mapLoaded=false, place=false, region='korea', year=2024, amount=150, share=60, timer;
+let key=personal, record, a, mode='home', idx=0, mapLoaded=false, mapFailed=false, place=false, region='korea', year=2024, amount=150, share=60, timer;
 const empty=()=>({schema:'middle-nz-v1',updatedAt:null,level:'기본',done:titles.map(()=>false),answers:{},evidence:[],submittedAt:null});
 const deep=()=>record.level==='심화';
 const now=()=>new Date().toISOString();
@@ -30,11 +30,11 @@ function stateLabel(){const s=$('#home-state');if(s&&C?.joined())s.textContent=C
 function header(){
  const study=mode!=='home';
  $('#top').innerHTML=`<button class="logo" data-action="home">${ico}<b>NET ZERO CITY</b><span>중학교 과학</span></button>
- <div class="tools">${window.MiddleChat?.button()||''}${study?`<button class="label" data-action="account" id="connection"></button>${mode==='map'?btn('enter',place?'도시로 나가기':'기록관 바로 입장','green','id="entrance"'):mode==='predict'?'':btn('map','맵으로','green')}${btn('book','자료실','dark')}`:`${btn('video','▷ 도입 영상','dark')}<a href="teacher.html">교사용 ↗</a>`}</div>`;
+ <div class="tools">${window.MiddleChat?.button()||''}${window.MiddleCruise?.button()||''}${study?`<button class="label" data-action="account" id="connection"></button>${mode==='map'?btn('enter',place?'도시로 나가기':'기록관 바로 입장','green','id="entrance"'):mode==='predict'?'':btn('map','맵으로','green')}${btn('book','자료실','dark')}`:`${btn('video','▷ 도입 영상','dark')}<a href="teacher.html">교사용 ↗</a>`}</div>`;
  stateLabel()
 }
 function page(name,html=''){
- mode=name;header();$('#field').hidden=name!=='map';$('#page').hidden=name==='map';$('#page').innerHTML=html;
+ mode=name;window.MiddleCruise?.reset();header();$('#field').hidden=name!=='map';$('#page').hidden=name==='map';$('#page').innerHTML=html;
  document.body.className='view-'+mode;nav();window.scrollTo(0,0);
  if(name!=='map')$('#page').focus({preventScroll:true});
  else{frame.focus();frame.contentWindow?.MiddleMap?.resize()}
@@ -93,13 +93,13 @@ async function buildMap(){
   frame.srcdoc=map;setTimeout(()=>{if(!frame.contentWindow?.MiddleMap)mapFail()},30000)
  }catch{mapFail()}
 }
-function mapFail(){$('#loading').hidden=false;$('#loading').textContent='이 기기에서는 3D 지도를 열 수 없어요. 아래 ①~⑤를 눌러 똑같이 탐구할 수 있어요.'}
+function mapFail(){mapFailed=true;$('#loading').hidden=false;$('#loading').textContent='이 기기에서는 3D 지도를 열 수 없어요. 아래 ①~⑤를 눌러 똑같이 탐구할 수 있어요.'}
 function sendProgress(){frame.contentWindow?.MiddleMap?.progress([...record.done])}
 function showMap(){
  page('map');if(!mapLoaded){mapLoaded=true;buildMap()}else sendProgress()
 }
 function ready(indoors){
- $('#loading').hidden=true;place=indoors;if(mode==='map')header();sendProgress()
+ $('#loading').hidden=true;mapFailed=false;place=indoors;if(mode==='map')header();sendProgress();frame.contentWindow.MiddleMap?.auto(!!window.MiddleCruise?.active())
 }
 function coaching(){
  dialog('지구탄소기록관 · 서하',`<p>화석 연료의 비율과 우리가 배출한 이산화 탄소의 양은 어떻게 달라졌을까요? 두 그래프에서 같은 나라와 같은 해를 비교해 보세요.</p><p>방향키로 걸어가거나 전시물을 눌러 이동해요. 가까이에서 E 키를 누르면 활동이 열려요. 아래 번호를 눌러도 됩니다.</p>${btn('step'+next(),titles[next()]+' 열기 →','primary')}`)
@@ -210,7 +210,7 @@ function complete(){
  record.done[idx]=true;
  if(idx<2)record.evidence=facts.slice(0,Math.max(record.evidence.length,idx+1));
  if(idx===4)record.submittedAt=now();
- save();result();nav();$('#result').scrollIntoView({block:'nearest',behavior:'smooth'})
+ save();result();nav();window.MiddleCruise?.saved();$('#result').scrollIntoView({block:'nearest',behavior:'smooth'})
 }
 function report(){
  page('report',`<article class="paper"><p class="eyebrow">NET ZERO CITY　 /　 ${record.level}　 /　 1차시</p>
@@ -251,6 +251,8 @@ document.addEventListener('click',e=>{
  case 'join':C.join();break;
  case 'leave':C.leave();break;
  case 'account':account();break;
+ case 'cruise':window.MiddleCruise?.toggle();break;
+ case 'cruisehold':window.MiddleCruise?.hold();break;
  case 'chat':window.MiddleChat?.open();break;
  case 'reset':if(confirm('이 기기에 저장한 개인 활동을 모두 지울까요?')){localStorage.removeItem(personal);location.reload()}break;
  case 'start':predict();break;
@@ -277,7 +279,7 @@ document.addEventListener('input',e=>{
  if(!el.name)return;
  a[el.name]=el.type==='checkbox'?Array.from(document.querySelectorAll('input[name="more"]:checked'),n=>n.value):el.value;
  if(el.name==='policy')$('#diagram').innerHTML=policyDiagram();
- if(record.done[idx]){const submitted=!!record.submittedAt;record.done[idx]=false;record.done[4]=false;record.submittedAt=null;result();nav();if(submitted&&idx!==4)note('수정한 답을 저장한 뒤 ⑤에서 제안서를 다시 제출하세요.')}
+ if(record.done[idx]){const submitted=!!record.submittedAt;window.MiddleCruise?.hold();record.done[idx]=false;record.done[4]=false;record.submittedAt=null;result();nav();if(submitted&&idx!==4)note('수정한 답을 저장한 뒤 ⑤에서 제안서를 다시 제출하세요.')}
  save()
 });
 // AI 대화(chat.js)에 보낼 지금 화면: 활동 이름, 화면의 문항, 고르거나 쓴 답, 담은 근거. 별명과 출석 번호는 넣지 않는다
@@ -304,5 +306,7 @@ window.addEventListener('middle-class-change',stateLabel);
  record=C.valid(old)?old:empty();a=record.answers;
  if(!record.updatedAt&&new URLSearchParams(location.search).get('level')==='3')record.level='심화';
  home();
- window.MiddleChat?.setup({note,context:chatContext,change:header})
+ window.MiddleChat?.setup({note,context:chatContext,change:header});
+ window.MiddleCruise?.setup({note,change:header,showMap,step,report,map:()=>frame.contentWindow?.MiddleMap,
+  state:()=>({mode,idx,done:record.done,next:record.done.indexOf(false),predicted:!!a.predict,mapFailed})})
 })();

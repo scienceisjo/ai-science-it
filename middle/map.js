@@ -21,10 +21,12 @@
  const hint=document.createElement('div');hint.id='mid-hint';$('.world').append(hint);
  const audit=window.EcoLearningAudit;
  window.EcoLearningAudit={...audit,stepIssue:(l,i)=>l===0?!completed[i]:audit?.stepIssue(l,i)};
+ let auto=false,touched=0;
+ for(const type of ['keydown','pointerdown'])window.addEventListener(type,()=>{touched=Date.now()},true);
  const stop=()=>{pressed.clear();rpgWalk=null;if(document.pointerLockElement)document.exitPointerLock()};
  function status(){
   const i=completed.indexOf(false);
-  hint.innerHTML='<strong>'+(i<0?'제안서 완성':(archiveRoom?'지구탄소기록관':'넷제로 시티')+'　·　'+(i+1)+' '+moves[i])+'</strong>'+(archiveRoom?'전시물을 누르거나 가까이에서 E 키를 누르세요.':'방향키로 이동하거나 위의 기록관 바로 입장을 누르세요.');
+  hint.innerHTML='<strong>'+(i<0?'제안서 완성':(archiveRoom?'지구탄소기록관':'넷제로 시티')+'　·　'+(i+1)+' '+moves[i])+'</strong>'+(auto&&i>=0?'크루즈 모드로 다음 장소까지 자동으로 이동해요.':archiveRoom?'전시물을 누르거나 가까이에서 E 키를 누르세요.':'방향키로 이동하거나 위의 기록관 바로 입장을 누르세요.');
  }
  const enter=enterArchive,leave=leaveArchive;
  enterArchive=t=>{stop();enter(t);mid.ready(!!archiveRoom)};
@@ -62,6 +64,14 @@
     completed=done;S.done[0]=done.every(Boolean);S.steps[0]=S.done[0]?4:done.indexOf(false);
     S.simple??={};S.simple.ev=done.slice(0,2).filter(Boolean).map(()=>({l:1}));
     status()
+   },
+   // 크루즈: 걷고 있으면 'walk', 학생이 직접 움직이는 중이면 'busy'(손을 떼고 3초 뒤 다시 출발), 길을 찾지 못하면 'fail'
+   auto(on){if(auto&&!on)stop();auto=on;status()},
+   cruise(i){
+    if(rpgWalk)return 'walk';
+    if(rpgBlocked()||pressed.size||Date.now()-touched<3000)return 'busy';
+    const t=rpgTargets.find(x=>archiveRoom?x.kind==='exhibit'&&x.step===i:x.kind==='station');
+    return t&&routeTo(t)?'walk':'fail'
    },
    resize(){window.dispatchEvent(new Event('resize'))}
   };
