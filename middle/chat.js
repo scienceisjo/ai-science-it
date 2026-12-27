@@ -83,8 +83,9 @@
     go.disabled = waiting || c.left === 0;
     go.textContent = waiting ? '답을 기다리는 중' : '보내기';
   }
-  function open() {
+  function open(text) {
     if (!on) return;
+    if (typeof text === 'string' && !input.value.trim()) input.value = text;
     err.textContent = '';
     draw();
     if (!dlg.open) dlg.showModal();

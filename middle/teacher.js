@@ -4,7 +4,7 @@
   const {esc, rpc, normCode} = window.ASI;
   const {prefix, schema, valid, check, room, cruiseRef} = window.MiddleClass;
   const steps = ['배출량 읽기','에너지 비율','예상 다시 보기','AI 설명 확인','도시 제안서'];
-  const fields = {place:'먼저 바꿀 곳', policy:'제안한 정책', policy2:'함께 할 정책', plan:'구체적인 계획', evidence:'선택한 근거', reason:'근거와 정책의 연결', concern:'어려운 점과 해결 방법', cityCheck:'3D 초안에서 잘 나타난 점과 고칠 점',predict:'처음 예상',co2:'배출량 변화',mix:'화석연료 비율',amount:'가상 실험 사용량',keep:'예상 유지 또는 수정',why:'판단한 이유',qa:'AI 설명 ①',qb:'AI 설명 ②',more:'추가로 필요한 자료',limit:'더 확인할 점',extra:'기간 비교'};
+  const fields = {place:'먼저 바꿀 곳', policy:'제안한 정책', policy2:'함께 할 정책', plan:'구체적인 계획', evidence:'선택한 근거', reason:'근거와 정책의 연결', concern:'어려운 점과 해결 방법', cityCheck:'3D 초안에서 잘 나타난 점과 고칠 점',predict:'처음 예상',co2:'배출량 변화',mix:'화석연료 비율',amount:'가상 실험 사용량',keep:'예상 유지 또는 수정',why:'판단한 이유',qa:'AI 설명 ①',qb:'AI 설명 ②',more:'추가로 필요한 자료',moreText:'더 필요한 자료(직접 쓴 것)',limit:'더 확인할 점',extra:'기간 비교'};
   const groupSchema = schema + '-class';
   const list = Object.keys(fields);
   // view: progress 진행 상황, answers 답변 모아보기, chats 학생 AI 대화(2026-12-21)

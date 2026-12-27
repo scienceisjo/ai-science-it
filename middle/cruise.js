@@ -80,7 +80,7 @@
     if (s.mode === 'step') {
       if (!left) return;
       if (!s.done[s.idx]) return hold();
-      left--; drawWait();
+      left--; drawWait(); if (left && left < 4) window.MiddleFx?.play('tick', 40);
       if (!left) s.next < 0 ? h.report() : h.showMap();
       return;
     }
