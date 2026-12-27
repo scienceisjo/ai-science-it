@@ -36,6 +36,7 @@ aside p{margin-top:4px;font-size:15px}
 footer,.note{font-size:14px;margin-top:18px}
 footer{border-top:1px solid var(--line);padding:20px 0}
 footer strong{margin-right:10px}
+.flow summary{cursor:pointer;font-weight:700;font-size:17px;color:var(--forest)}.flow-scroll{overflow-x:auto;margin:12px 0}.flow td,.flow th{text-align:left;vertical-align:top;padding:9px}.flow td:nth-child(-n+2){font-weight:600;white-space:nowrap}.flow td:last-child{min-width:260px}
 .row{justify-content:space-between}
 #code{display:block;letter-spacing:.08em;font-size:30px}
 #invite{gap:24px}
