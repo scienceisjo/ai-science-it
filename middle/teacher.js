@@ -7,7 +7,7 @@
   const fields = {place:'먼저 바꿀 곳', policy:'제안한 정책', policy2:'함께 할 정책', plan:'구체적인 계획', evidence:'선택한 근거', reason:'근거와 정책의 연결', concern:'어려운 점과 해결 방법', cityCheck:'3D 초안에서 잘 나타난 점과 고칠 점',predict:'처음 예상',co2:'배출량 변화',mix:'화석연료 비율',amount:'가상 실험 사용량',keep:'예상 유지 또는 수정',why:'판단한 이유',qa:'AI 설명 ①',qb:'AI 설명 ②',more:'추가로 필요한 자료',moreText:'더 필요한 자료(직접 쓴 것)',limit:'더 확인할 점',extra:'기간 비교'};
   const groupSchema = schema + '-class';
   const list = Object.keys(fields);
-  // view: progress 진행 상황, answers 답변 모아보기, chats 학생 AI 대화(2026-12-21)
+  // view: progress 진행 상황, answers 답변 모아보기, cities 3D 도시(2026-12-29), chats 학생 AI 대화(2026-12-21)
   let rows = [], session, polling = false, view = 'progress', source = '';
   let chatLive = null, chatData = null, chatBusy = false, cruiseLive = null, cruiseBusy = false, chatPick = '';
   const alias = i => '학생 ' + String(i + 1).padStart(2,'0');
@@ -29,11 +29,13 @@
     $('progress').setAttribute('aria-pressed', view === 'progress');
     $('answers').setAttribute('aria-pressed', answers);
     $('chats').setAttribute('aria-pressed', chats);
+    $('cities').setAttribute('aria-pressed', view === 'cities');
     $('chats').hidden = !chatReady();
     $('question').hidden = !answers;
     $('chatWho').hidden = $('chatNote').hidden = !chats;
     drawBar(); drawCruise();
     if (chats) return drawChats();
+    if (view === 'cities') return drawCities();
     const key = $('field').value;
     const heads = ['학생','과정',...(answers ? [fields[key]] : steps),'제출'];
     const body = rows.map((r,i) => {
@@ -45,6 +47,17 @@
     }).join('');
     $('results').innerHTML = rows.length ? '<table><thead><tr>'+heads.map(h => '<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table>'
       : '<p class="empty">입장한 학생의 기록이 여기에 표시됩니다.</p>';
+  }
+
+  // ---------- 학생들의 3D 도시(2026-12-29) ----------
+  // 학생 답안의 city 칸(배치표)을 그린다. 서버를 따로 부르지 않는다.
+  function drawCities() {
+    window.CityGallery.draw($('results'), rows.map((r,i) => {
+      const a = r.data?.answers || {};
+      return {id:r.id ?? i, name:label(r,i), layout:a.city, info:[
+        ...['place','policy','policy2','plan','reason','concern','cityCheck'].map(k => [fields[k], value(r.data,k)]),
+        ['초안을 만든 방법', a.cityBy === 'ai' ? 'AI가 제안서를 읽고 만들었습니다. 제안서에 없는 부분은 AI가 정했습니다.' : '학생이 고른 장소와 방법으로 만들었습니다. 나머지는 기본 도시입니다.']]};
+    }), {when:'학생이 「도시 제안서」에서 3D 도시 초안을 만들면 여기에 나타납니다.'});
   }
 
   // ---------- 학생 AI 대화(2026-12-21) ----------
@@ -226,6 +239,8 @@
       if (n >= 5) Object.assign(answers,i === 0 ?
         {place:'학교',policy2:'건물 단열 개선하기',plan:'학교 옥상 두 곳에 태양광 판을 놓고 교실 창문을 이중창으로 바꿔요.',concern:'설치비가 많이 들어요. 한 동씩 나누어 설치하면 부담을 줄일 수 있어요.',cityCheck:'학교 지붕의 태양광은 잘 나타났어요. 운동장 옆에 나무를 더 심고 싶어요.'} :
         {place:'도로와 정류장',policy2:'자전거길과 걷는 길 늘리기',plan:'큰길 두 곳에 버스 전용 차로를 만들고 학교 앞에 자전거길을 놓아요.',concern:'차로가 줄어 길이 막힐 수 있어요. 출근 시간에 버스를 더 자주 다니게 해요.',cityCheck:'버스 차로는 잘 보여요. 정류장을 학교 가까이에 두고 싶어요.'});
+      if (i === 1) Object.assign(answers,{place:'주택과 아파트',policy:'건물 단열 개선하기',policy2:'태양광 발전 늘리기',plan:'오래된 아파트의 창문을 이중창으로 바꾸고 옥상에 태양광 판을 놓아요.',reason:'난방에 쓰는 에너지를 줄이면 화석연료도 덜 써요.'});
+      if (answers.place) Object.assign(answers,{city:JSON.stringify(window.MiddleCity.fromChoices({place:answers.place,first:answers.policy,second:answers.policy2})),cityBy:'choice'});
       if (i === 2) Object.assign(answers,{extra:'감소했다',limit:'승용차를 버스로 바꾸면 얼마나 줄일 수 있는지 알려면 승용차 배출량부터 알아야 해요.',more:['교통 부문 배출량','발전·산업 등 다른 부문 배출량','자동차 등록 대수와 주행 거리']});
       return {id:i+1,data:{schema,updatedAt:now,level:i===2 ? '심화' : '기본',done:steps.map((_,j)=>j<n),answers,
         evidence:['대한민국 CO₂ 배출량 1990년 250.5 → 2024년 583.7백만 톤','대한민국 화석 연료 비율 1990년 85.1% → 2024년 82.5%'].slice(0,n),
@@ -274,7 +289,7 @@
     // 학생 파일에 포함된 임의의 메타데이터와 명단 정보를 내보내지 않는다.
     const records = rows.map(({data:d},i) => ({alias:alias(i),data:d && {
       schema,updatedAt:d.updatedAt,submittedAt:d.submittedAt || null,level:d.level,done:d.done,evidence:d.evidence,
-      answers:Object.fromEntries(list.filter(k=>k!=='evidence' && Object.hasOwn(d.answers,k)).map(k=>[k,d.answers[k]]))
+      answers:Object.fromEntries([...list,...(ext === 'json' ? ['city','cityBy'] : [])].filter(k=>k!=='evidence' && Object.hasOwn(d.answers,k)).map(k=>[k,d.answers[k]]))
     }}));
     const cell = x => {
       const s = String(x ?? '');
@@ -301,6 +316,7 @@
   $('refresh').onclick = refresh;
   $('answers').onclick = () => { view = 'answers'; render(); };
   $('progress').onclick = () => { view = 'progress'; render(); };
+  $('cities').onclick = () => { view = 'cities'; render(); };
   $('chats').onclick = async () => {
     view = 'chats'; render();
     if (session) { await loadChats(); if (view === 'chats') render(); }

@@ -197,6 +197,23 @@
   }
   const students = plan.map(build);
 
+  // 「3D 도시」 칸을 둘러보기 위한 예시 네 개(2026-12-29). 이 장면은 2차시라 실제로는 아직 만들 수 없고, 화면에 예시라고 적는다
+  const lot = (use, o) => ({ use, count: 3, floors: 2, roof: '평지붕', solar_facing: '남', insulation: false, shade: false, pond: false, trees: 0, chargers: 0, ...o });
+  const road = (lanes, kind, n) => ({ lanes, vehicles: kind ? [{ kind, n }] : [] });
+  const town = (lots, roads, grid = false) => ({ grid, lots: { 북서: lot('주거', { count: 4, floors: 5 }), 북: lot('업무', { count: 2, floors: 6 }), 북동: lot('공장'), 서: lot('주거', { count: 4 }), 가운데: lot('학교', { floors: 3 }), 동: lot('업무', { floors: 4 }), 남서: lot('주거'), 남: lot('공원', { trees: 7 }), 남동: lot('빈터'), ...lots },
+    roads: { 가로_북: road(['차도'], '자동차', 3), 가로_남: road(['차도'], '자동차', 2), 세로_서: road(['차도'], '자동차', 2), 세로_동: road(['차도'], '자동차', 2), ...roads } });
+  const cityPrompt = (...v) => NZ.PF.map(([, n], i) => '[' + n + '] ' + (v[i] || '')).join('\n');
+  [
+    [0, town({ 북동: lot('풍력발전'), 남동: lot('태양광발전'), 북: lot('업무', { count: 2, floors: 6, roof: '태양광', insulation: true }), 동: lot('에너지저장') }, { 가로_북: road(['차도', '버스'], '전기버스', 2) }, true),
+      cityPrompt('건물의 화석연료 사용', '우리나라 1차에너지 중 화석연료 82.5%(2024년)', '건물 연료부터 줄이기', '남동쪽 태양광 발전소, 북동쪽 풍력 발전기, 에너지 저장 시설', '업무 건물은 단열을 하고 옥상에 태양광 판', '북쪽 큰길에 전기버스 차로', '', '남쪽 공원', '발전 시설은 동쪽에 모으기')],
+    [6, town({ 가운데: lot('공원', { trees: 12, pond: true }), 남: lot('숲', { trees: 16 }), 서: lot('주거', { count: 4, roof: '옥상녹화' }) }, { 세로_서: road(['차도', '자전거'], '자동차', 1), 세로_동: road(['보행']) }),
+      cityPrompt('승용차 배출', '코펜하겐 친환경 통행 71%', '교통 부문 줄이기', '', '주택 옥상에 식물 심기', '자전거길과 걷는 길', '', '가운데 연못 공원, 남쪽 숲', '집에서 공원까지 걸어갈 수 있게')],
+    [14, town({ 남동: lot('충전소', { chargers: 5 }), 북동: lot('재활용센터'), 가운데: lot('학교', { floors: 3, roof: '태양광', insulation: true }) }, { 가로_남: road(['차도', '버스'], '전기버스', 2), 가로_북: road(['차도'], '전기차', 3) }),
+      cityPrompt('교통과 쓰레기', '스톡홀름 교통 부문 47%(2017년)', '교통 부문 줄이기', '학교 옥상 태양광', '학교 단열', '전기버스와 충전소', '북동쪽 재활용센터', '남쪽 공원', '')],
+    [27, town({ 북서: lot('주거', { count: 5, floors: 8, roof: '태양광', insulation: true }), 남서: lot('주거', { roof: '태양광', insulation: true, shade: true }), 북동: lot('숲', { trees: 14 }), 남동: lot('태양광발전') }, { 세로_동: road(['차도', '버스'], '버스', 2) }),
+      cityPrompt('주택의 난방 에너지', '건물 하루 소비 355 kWh, 발전 380 kWh', '건물 연료 줄이기', '남동쪽 태양광 발전소', '아파트 단열과 옥상 태양광, 남쪽 창 차양', '동쪽 길에 버스 차로', '', '북동쪽 숲', '햇빛이 가리지 않게 발전소는 남쪽')],
+  ].forEach(([i, layout, prompt], n) => { students[i].record.city3d = { layout, prompt, summary: '', id: null, at: iso(50 + n), n: 1 + n % 2 }; });
+
   // 채점(3단계 루브릭, A=상 B=중 C=하): 1차시를 마친 학생의 1-1·1-2 를 선생님이 확정한 상태, 1-5 는 일부만.
   // 1-1 에는 AI 제안이 있고 몇 명은 선생님과 다르다
   const levelFor = (tier, i, el) => ({ A: ['A', 'A', 'B'], B: ['B', 'B', 'C'], C: ['C', 'C', 'B'] })[tier][(i + el) % 3];

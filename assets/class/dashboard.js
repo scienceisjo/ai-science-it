@@ -14,7 +14,7 @@
   const LEVELS = P.levels || ['A', 'B', 'C', 'D', 'E'];
   const LV = x => (P.levelNames && P.levelNames[x]) || x;   // 화면에 보이는 단계 이름(넷제로: 상·중·하·무응답, 화석: A~E 그대로)
   const ONLINE_MS = 25000, STUCK_MS = 10 * 60000;
-  const TABS = [['live', '수업 화면'], ['answers', '답 모아보기'], ['scores', '채점표'], ['records', '학생 기록'], ['settings', '방 설정']];
+  const TABS = [['live', '수업 화면'], ['answers', '답 모아보기'], ...(window.CityGallery ? [['cities', '3D 도시']] : []), ['scores', '채점표'], ['records', '학생 기록'], ['settings', '방 설정']];
   const STEPS = P.stepCount || 5, TOTAL = STEPS * 4, RANGE = [...Array(STEPS).keys()];
 
   let auth = null, ov = null, tab = 'live', pollTimer = 0, polling = false, serverSkew = 0;
@@ -163,6 +163,7 @@
       + '<div class="act" id="act" hidden></div>'
       + '</section>'
       + '<section class="panel" id="p-answers" hidden></section>'
+      + (window.CityGallery ? '<section class="panel" id="p-cities" hidden></section>' : '')
       + '<section class="panel" id="p-scores" hidden></section>'
       + '<section class="panel" id="p-records" hidden><div class="rec-switch"><span class="seg" role="tablist">'
       + [['students', '학생별 표'], ['class', '반 전체 지표']].map(([k, t]) => '<button type="button" data-rec="' + k + '" aria-pressed="' + (recView === k) + '">' + t + '</button>').join('')
@@ -180,6 +181,7 @@
       hideNames = e.target.checked;
       if (sv) renderStudentPage(); else if (tab === 'live' && ov) renderLive(); else if (tab === 'answers' && answersCache) drawAnswers(); else if (tab === 'scores' && scores) drawScores(); else if (tab === 'settings') renderSettings();
       else if (tab === 'records') renderRecords();
+      else if (tab === 'cities') drawCities();
       updateMoreState();
     };
     $('#btn-pause').onclick = () => setLive({ paused: !(ov && ov.live.paused) });
@@ -219,6 +221,7 @@
     if (sv) return;
     if (k === 'live' && ov) renderLive();
     if (k === 'answers') renderAnswers();
+    if (k === 'cities') renderCities();
     if (k === 'scores') loadScores();
     if (k === 'settings') renderSettings();
     if (k === 'records') renderRecords(true);
@@ -695,6 +698,31 @@
     $('#st-full').onclick = () => setBig(!full);
     $('#st-close').onclick = () => setLive({ screen: null });
     fitSlides(el);
+  }
+
+  // ---------- 3D 도시(2026-12-29, 넷제로만) ----------
+  // 4차시 「3D 만들기」 결과는 학생 기록의 city3d 칸(layout 배치표, prompt 만들 때 쓴 프롬프트, n 만든 횟수)에 있다. 그리기는 city-gallery.js.
+  let cityRows = null;
+  async function renderCities() {
+    const box = $('#p-cities');
+    if (!$('#city-list')) {
+      box.innerHTML = '<div class="alist"><div class="head"><h2>4차시 학생들이 만든 3D 도시</h2><button type="button" id="city-reload">새로 불러오기</button></div>'
+        + (DEMO ? '<p class="muted" style="margin:0;padding:12px 16px 0">예시 수업은 2차시 장면이에요. 아래 도시는 이 화면을 보여 주려고 따로 넣은 예시예요.</p>' : '')
+        + '<div id="city-list"><div class="empty">불러오는 중이에요.</div></div></div>';
+      $('#city-reload').onclick = renderCities;
+    }
+    try { cityRows = await call('asi_teacher_answers', { p_path: ['city3d'] }); }
+    catch (e) { cityRows = null; const el = $('#city-list'); if (el) { el._cg = ''; el.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; } return; }
+    drawCities();
+  }
+  function drawCities() {
+    const el = $('#city-list');
+    if (!el || !cityRows) return;
+    window.CityGallery.draw(el, cityRows.map((r, i) => {
+      const c = r.value || {};
+      return { id: r.student_id, name: hideNames ? '학생 ' + (i + 1) : r.student_no + ' ' + r.name, layout: c.layout,
+        info: [['도시를 만들 때 쓴 3D 프롬프트', c.prompt], ['만든 횟수', c.n ? c.n + '번' : '']] };
+    }), { when: '학생이 4차시 4단계나 5단계에서 「3D 만들기」를 누르면 여기에 나타납니다.', onStudent: id => openStudentPage(id) });
   }
 
   // ---------- 답 모아보기 ----------
